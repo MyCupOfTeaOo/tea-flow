@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tea-flow"
+version = "1.0.1"
+description = "基于共享文件系统的多会话研发协作协议"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+[project.scripts]
+tea-flow = "tea_flow.cli:main"
+[project.optional-dependencies]
+test = ["pytest>=7"]
+[tool.setuptools.packages.find]
+where = ["src"]
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests/unit", "tests/integration"]
+
+[tool.setuptools.data-files]
+"share/tea-flow/references" = ["references/*.md"]
+"share/tea-flow/skills/tea-flow-answer" = ["skills/tea-flow-answer/SKILL.md"]
+"share/tea-flow/skills/tea-flow-change" = ["skills/tea-flow-change/SKILL.md"]
+"share/tea-flow/skills/tea-flow-claim" = ["skills/tea-flow-claim/SKILL.md"]
+"share/tea-flow/skills/tea-flow-close" = ["skills/tea-flow-close/SKILL.md"]
+"share/tea-flow/skills/tea-flow-force-claim" = ["skills/tea-flow-force-claim/SKILL.md"]
+"share/tea-flow/skills/tea-flow-monitor" = ["skills/tea-flow-monitor/SKILL.md"]
+"share/tea-flow/skills/tea-flow-open" = ["skills/tea-flow-open/SKILL.md"]
+"share/tea-flow/skills/tea-flow-pause" = ["skills/tea-flow-pause/SKILL.md"]
+"share/tea-flow/skills/tea-flow-release" = ["skills/tea-flow-release/SKILL.md"]
+"share/tea-flow/skills/tea-flow-reopen" = ["skills/tea-flow-reopen/SKILL.md"]
+"share/tea-flow/skills/tea-flow-resume" = ["skills/tea-flow-resume/SKILL.md"]
+"share/tea-flow/skills/tea-flow-review" = ["skills/tea-flow-review/SKILL.md"]
+"share/tea-flow/skills/tea-flow-skip" = ["skills/tea-flow-skip/SKILL.md"]
+"share/tea-flow/docs" = ["docs/*.md", "docs/automated-results.txt"]
+"share/tea-flow/tests/live" = ["tests/live/*.py"]
+"share/tea-flow" = ["README.md", "pyproject.toml"]
+"share/tea-flow/tests" = ["tests/*.py"]
+"share/tea-flow/tests/unit" = ["tests/unit/*.py"]
+"share/tea-flow/tests/integration" = ["tests/integration/*.py"]

@@ -1,0 +1,243 @@
+import json
+import re
+import uuid
+from pathlib import Path
+
+from . import monitor
+from .actions import dispatch
+from .artifacts import manifest, project_root
+from .context import Context
+from .model import Error, encoded, initial, needed, now, require, sha
+from .reviews import reconcile
+from .store import Store, lock, safe, task_dir
+from .workflow import settle_stop
+
+QUERIES = ("status", "monitor", "next", "message list", "snapshot verify", "operation show")
+CAPTURE = ("begin", "review submit", "review discussion-done", "execution submit", "snapshot capture", "snapshot verify",
+           "report submit", "interaction answer", "advance", "resume", "next")
+
+
+def list_tasks(root):
+    base = safe(root, ".tea-flow")
+    result = []
+    if base.is_dir():
+        for folder in sorted(base.iterdir()):
+            path = task_dir(root, folder.name)
+            if not path.is_dir():
+                continue
+            try:
+                with lock(path):
+                    store = Store(path)
+                    result.append(dict(store.db["task"], lifecycle=store.db["state"]["lifecycle"], phase=store.db["state"]["phase"]))
+            except Error as exc:
+                result.append(dict(task_id=folder.name, error=exc.code, diagnostic=str(exc)))
+    return result
+
+
+def require_session(root, task, identity):
+    sid = identity.get("session_id")
+    if not sid:
+        return
+    for t in list_tasks(root):
+        if t["task_id"] == task:
+            continue
+        require("error" not in t, "其他 Task 无法读取，暂不能核对会话绑定", t.get("error", "BLOCKED"))
+        path = task_dir(root, t["task_id"])
+        with lock(path):
+            participants = Store(path).db["participants"]
+        require(not any(p["session_id"] == sid and p["platform"] == identity.get("platform") for p in participants.values()),
+                "该原生会话已绑定另一独立需求，请恢复原 Task", "CLAIM_CONFLICT")
+
+
+def drift(ctx):
+    s = ctx.s
+    observed = {}
+    for name in ("design/current.md", "requirements/current.md"):
+        e = ctx.db["files"].get(name)
+        p = safe(ctx.store.path, name)
+        if e and p.is_file():
+            digest = sha(p.read_bytes())
+            if digest != e["hash"] and digest != s.get("evaluating_drafts", {}).get(name):
+                observed[name] = digest
+    if observed:
+        return {"kind": "draft", "observed": observed}
+    snap = s["snapshot_id"]
+    if (snap and ctx.manifest and s["phase"] in ("code_review", "report", "fix_approval", "delivery_approval", "fix")
+            and not s["write_owner_execution_id"] and
+            ctx.manifest["manifest_sha256"] != ctx.row("snapshots", snap)["manifest_sha256"]):
+        return {"kind": "source", "snapshot_id": snap, "observed": ctx.manifest["manifest_sha256"]}
+    return None
+
+
+def read(ctx, cmd, d):
+    if cmd in ("monitor", "status"):
+        return monitor.view(ctx)
+    if cmd == "next":
+        return monitor.next_work(ctx)
+    if cmd == "operation show":
+        op = needed(d, "id")
+        require(op in ctx.store.ops, "没有该操作")
+        _, result, revision = ctx.store.ops[op]
+        return dict(operation_id=op, revision=revision, result=result)
+    if cmd == "snapshot verify":
+        sid = d.get("snapshot_id") or ctx.s["snapshot_id"]
+        snap = ctx.row("snapshots", sid)
+        return dict(snapshot_id=sid, matches=snap["manifest_sha256"] == ctx.manifest["manifest_sha256"],
+                    actual=ctx.manifest["manifest_sha256"])
+    rows = []
+    collecting = any(ctx.row("batches", bid)["state"] == "collecting" for bid in ctx.s["active_batches"])
+    for m in ctx.rows("messages"):
+        if (m["to"] and ctx.actor not in m["to"] and m["participant_id"] != ctx.actor or
+                collecting and ctx.actor != m["participant_id"] and m["type"] in ("review_result", "report", "disagreement", "discussion")):
+            continue
+        if (d.get("type") and m["type"] != d["type"] or d.get("to") and d["to"] not in m["to"]
+                or int(m["message_id"].split("-")[1]) <= d.get("after", 0)):
+            continue
+        rows.append(dict(m, body=ctx.store.blob(m["body_sha256"]).decode()))
+    return rows
+
+
+def result(task, revision, value, warnings=()):
+    if isinstance(value, dict) and "error" in value:
+        raise Error(value["error"], value["message"], **{k: v for k, v in value.items() if k not in ("error", "message")},
+                    revision=revision)
+    return dict(ok=True, task_id=task, revision=revision, result=value, warnings=list(warnings))
+
+
+def replay(store, task, op, fingerprint, cmd):
+    original, value, revision = store.ops[op]
+    require(original == fingerprint, "操作 ID 已用于不同内容")
+    if cmd not in QUERIES:
+        for digest in store.references:
+            store.blob(digest)
+        store.project()
+    return result(task, revision, value, store.warnings)
+
+
+def execute(project, task, actor, cmd, data=None, operation_id=None):
+    d = data if data is not None else {}
+    require(isinstance(d, dict), "命令输入应为 JSON 对象")
+    root = project_root(project)
+    op = operation_id or str(uuid.uuid4())
+    fingerprint = sha(encoded([cmd, actor, d]))
+    if cmd == "list" or cmd == "monitor" and not task:
+        return result(None, None, list_tasks(root))
+    if cmd == "open":
+        require(not task and not actor, "已绑定 Task 的会话不能另开独立需求", "CLAIM_CONFLICT")
+        needed(d, "title")
+        needed(d, "requirements")
+        suffix = str(uuid.uuid5(uuid.NAMESPACE_URL, op))[:12]
+        # 带操作 ID 的重试总是落到同一目录，包括标题被意外改变的重试。
+        task = "task-" + suffix
+        metadata = initial(task, root, d)
+        path = task_dir(root, task)
+        require_session(root, task, d.get("identity", {}))
+        path.parent.mkdir(exist_ok=True)
+        try:
+            path.mkdir()
+            fresh = True
+        except FileExistsError:
+            fresh = False
+        with lock(path, create=fresh):
+            store = Store(path, initialize=fresh)
+            if not fresh:
+                require(op in store.ops and store.ops[op][0] == fingerprint, "Task 已存在或操作 ID 内容冲突")
+                return replay(store, task, op, fingerprint, cmd)
+            store.db = metadata
+            ctx = Context(store, None)
+            store.put("requirements/initial.md", d["requirements"])
+            store.put("requirements/current.md", d["requirements"], "draft")
+            if "identity" in d:
+                person = dispatch(ctx, "join", d)
+                ctx.actor = person.get("participant_id")
+            store.db["task"]["created_by"] = ctx.actor
+            if not ctx.s["entry_confirmed"]:
+                entry = ctx.confirm("workflow_choice", "请确认局部入口及审查范围。导入设计时推荐先查漏；跳过查漏须明确选择。",
+                            dict(op="entry", mode=ctx.s["mode"], design=d.get("design"), scope=store.db["task"]["scope"]), "phase")
+                if ctx.s["mode"] == "review":
+                    entry["options"].append({"id": "bug_only", "label": "仅 Bug Review"})
+                    entry["question"] += " 缺少设计可在回答中补充 design，或明确选择仅 Bug Review。"
+            ctx.refresh()
+            value = dict(task_id=task, directory=str(path), participant_id=ctx.actor, pending_interactions=ctx.s["pending_interactions"])
+            return result(task, store.commit(ctx.actor, cmd, op, fingerprint, value), value)
+    path = task_dir(root, task)
+    if cmd in ("join", "identity update"):
+        require_session(root, task, d.get("identity", {}))
+    # 在锁外计算业务文件清单。配置及输入在重新进入同一把锁后复核。
+    prepared = None
+    if cmd in CAPTURE:
+        with lock(path):
+            before = Store(path)
+            if op in before.ops:
+                return replay(before, task, op, fingerprint, cmd)
+            st = before.db["state"]
+            need = (cmd.startswith("snapshot ") or st["phase"] in ("implementation", "code_review", "report", "fix",
+                    "fix_approval") or st["phase"] == "delivery_approval" and st["mode"] != "design" or
+                    cmd == "interaction answer" and before.db["interactions"].get(d.get("interaction_id"), {}).get("kind")
+                    in ("workflow_choice", "reopen_confirmation"))
+            token = (st["phase"], st["snapshot_id"], st["write_owner_execution_id"], st["design_version"])
+            meta = before.db["task"]
+        if need:
+            prepared = manifest(meta)
+    with lock(path):
+        store = Store(path, repair_tail=cmd == "recover" and d.get("repair_tail") is True)
+        ctx = Context(store, actor, prepared)
+        s = ctx.s
+        require(store.db["task"]["project_root"] == str(root), "项目绝对路径与 Task 不同", "INPUT_CHANGED")
+        if op in store.ops:
+            return replay(store, task, op, fingerprint, cmd)
+        if cmd not in ("join", "monitor", "status", "recover"):
+            bootstrap = (cmd == "interaction answer" and not actor and
+                         (ctx.row("interactions", d.get("interaction_id")).get("action") or {}).get("op") == "join_unknown")
+            if not bootstrap:
+                ctx.row("participants", actor)
+        if cmd in CAPTURE:
+            require(token == (s["phase"], s["snapshot_id"], s["write_owner_execution_id"], s["design_version"]),
+                    "计算清单期间输入发生变化，请重新读取", "INPUT_CHANGED")
+        mismatch = drift(ctx)
+        if cmd in QUERIES:
+            if mismatch:
+                s["invalidated"] = mismatch
+                s["gate"] = "invalidated_input"
+            projection = safe(path, "state.json")
+            try:
+                lag = json.loads(projection.read_bytes()).get("revision") != store.seq
+            except (OSError, ValueError, AttributeError):
+                lag = True
+            if lag:
+                store.warnings.append("投影滞后，显示权威事件视图")
+            return result(task, store.seq, read(ctx, cmd, d), store.warnings)
+        if s["lifecycle"] in ("completed", "closed"):
+            require(cmd in ("recover", "join", "identity update", "reopen", "interaction answer", "interaction cancel",
+                            "message append", "message handled"), "Task 已结束，需要显式重开", "BLOCKED")
+            if cmd == "interaction answer":
+                require(ctx.row("interactions", d["interaction_id"])["kind"] in ("reopen_confirmation", "decision_revision") or
+                        ctx.row("interactions", d["interaction_id"])["status"] == "answered", "过期操作不能在已结束 Task 生效", "BLOCKED")
+        for digest in store.references:
+            store.blob(digest)
+        store.project()
+        if mismatch:
+            s["invalidated"] = mismatch
+        if (s.get("invalidated") and cmd in ("begin", "execution submit", "design submit", "review submit",
+                "review discussion-done", "report submit", "advance") or mismatch and cmd == "interaction answer"
+                and (ctx.row("interactions", d["interaction_id"]).get("action") or {}).get("op") in ("deliver", "fix_scope", "approve_design")):
+            value = {"error": "INPUT_CHANGED", "message": "工作稿或源码已改变，请保留修改，登记 Change 或重新捕获补审。", "input": s["invalidated"]}
+        else:
+            if cmd == "change request" and s.get("invalidated", {}) and s["invalidated"]["kind"] == "draft":
+                s["evaluating_drafts"] = dict(s["invalidated"]["observed"])
+            value = dispatch(ctx, cmd, d)
+            if cmd == "join" and "participant_id" in value:
+                ctx.actor = value["participant_id"]
+            settle_stop(ctx)
+            reconcile(ctx)
+        if actor:
+            ctx.row("participants", actor)["updated_at"] = now()
+        if s["phase"] != store.before["state"]["phase"] or s["current_wave_id"] != store.before["state"]["current_wave_id"]:
+            s["phase_revision"] = store.seq + 1
+        ctx.refresh()
+        if cmd == "advance" and "error" not in value:
+            value = dict(phase=s["phase"], gate=s["gate"])
+        if s["gate"] == "awaiting_stop" and isinstance(value, dict):
+            value = dict(value, stop_requests=monitor.view(ctx)["stop_requests"])
+        revision = store.commit(ctx.actor, cmd, op, fingerprint, value)
+        return result(task, revision, value, store.warnings)

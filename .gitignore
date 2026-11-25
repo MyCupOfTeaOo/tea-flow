@@ -1,0 +1,11 @@
+__pycache__/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# 本地协作记录可包含会话标识和用户原话。
+.tea-flow/
+.env
+.env.*
+!.env.example

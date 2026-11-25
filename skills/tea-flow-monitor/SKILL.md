@@ -1,0 +1,10 @@
+---
+name: tea-flow-monitor
+description: 只读查看 Tea Flow 项目任务、人数、进展、阻塞及停止对象。
+---
+
+# 只读查看 Tea Flow 项目任务、人数、进展、阻塞及停止对象
+
+先读取[共享参与规则](../../references/common.md)。未选择 Task 用 list；指定 Task 后 monitor，可用 --json。展示最后登记状态、每批有效结果、缺少职责、修复轮数和待答问题。初审阶段只共享数量和必要阻塞。此次查询无需参与者身份。
+
+具体命令见[协议速查](../../references/protocol.md)。执行已认领工作时读取对应的[角色职责](../../references/roles.md)。
