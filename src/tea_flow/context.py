@@ -28,6 +28,23 @@ class Context:
         return [c for c in self.rows("claims") if c["status"] == "active" and
                 (actor is None or c["participant_id"] == actor) and (role is None or c["role"] == role)]
 
+    def code_findings(self):
+        # 变更前的索引继续解释旧报告，当前报告只处理本轮需求的主记录。
+        floor = self.s.get("finding_checkpoint", 0)
+        return [f for f in self.rows("findings") if f["wave_id"] and
+                int(f["finding_id"].split("-")[1]) > floor and self.valid_finding_source(f) and f["status"] not in
+                ("duplicate", "withdrawn", "stale", "dismissed")]
+
+    def valid_finding_source(self, f):
+        return self.row("executions", f["source_execution_id"])["status"] in ("submitted", "completed")
+
+    def deferred_findings(self):
+        # 代码重审会推进代码清单的检查点，设计延期决定随其所属需求继续有效。
+        design = [f["finding_id"] for f in self.rows("findings")
+                  if not f["wave_id"] and f["status"] == "deferred_by_user" and self.valid_finding_source(f)
+                  and self.row("batches", f["batch_id"])["input"]["requirements_revision"] == self.s["requirements_revision"]]
+        return sorted(design + [f["finding_id"] for f in self.code_findings() if f["status"] == "deferred_by_user"])
+
     def role(self, role):
         require(self.claims(self.actor, role), f"需要有效 {role} 认领", "INVALID_CLAIM")
 
@@ -38,6 +55,18 @@ class Context:
                 "生命周期或停止屏障阻止执行", "BLOCKED")
         require(self.row("participants", self.actor)["status"] != "paused", "参与者已暂停", "BLOCKED")
 
+    def inherits_question(self, claim_id, question):
+        if question.get("successor_claim_id"):
+            return question["successor_claim_id"] == claim_id
+        if question["scope"]["kind"] != "execution":
+            return False
+        # 旧版暂停回执只保存了 stopped，按原执行的认领恢复其未答依赖。
+        for eid in question["scope"]["ids"]:
+            ex = self.row("executions", eid)
+            if ex["claim_id"] == claim_id and not ex["batch_id"] and ex["status"] == "stopped" and ex["phase"] == self.s["phase"]:
+                return True
+        return False
+
     def blocked(self, execution=None, batch=None, wave=None, phase=None, claim_id=None):
         ids = {"execution": execution, "batch": batch, "wave": wave or self.s["current_wave_id"],
                "phase": phase or self.s["phase"], "task": self.s["task_id"]}
@@ -46,8 +75,8 @@ class Context:
         for i in self.rows("interactions"):
             primary = self.row("interactions", i["duplicate_of"]) if i["duplicate_of"] else i
             # 接管时问题仍引用原执行，新执行首次 begin 之前也必须看到该依赖。
-            inherited = claim_id is not None and i.get("successor_claim_id") == claim_id
-            if primary["status"] == "waiting_for_user" and (inherited or ids.get(i["scope"]["kind"]) in i["scope"]["ids"]):
+            if primary["status"] == "waiting_for_user" and (ids.get(i["scope"]["kind"]) in i["scope"]["ids"]
+                    or claim_id is not None and self.inherits_question(claim_id, i)):
                 return True
         return False
 
@@ -77,11 +106,11 @@ class Context:
         return self.question(kind, question, scope, ids or [self.s["phase"] if scope == "phase" else kind],
                              action=deepcopy(action), refs=refs, options=[{"id": "approve"}, {"id": "reject"}])
 
-    def log(self, body, typ, *, ex=None, to=(), replies=(), interaction=None, blocking=False, path=None):
+    def log(self, body, typ, *, ex=None, to=(), replies=(), interaction=None, blocking=False, path=None, role=None):
         who = self.row("participants", self.actor)
         header = {k: who[k] for k in (*IDENTITY, "identity_revision")}
         rec = self.add("messages", "MSG", "message_id", **header, task_id=self.s["task_id"], participant_id=self.actor,
-                       phase=self.s["phase"], role=ex["role"] if ex else None, execution_id=ex and ex["execution_id"],
+                       phase=self.s["phase"], role=ex["role"] if ex else role, execution_id=ex and ex["execution_id"],
                        batch_id=ex and ex["batch_id"], design_version=self.s["design_version"],
                        snapshot_id=self.s["snapshot_id"], review_round=self.s["fix_rounds_started"], type=typ,
                        timestamp=now(), to=list(to), reply_to=list(replies), interaction_id=interaction, blocking=blocking)

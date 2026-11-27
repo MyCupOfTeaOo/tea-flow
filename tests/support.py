@@ -76,7 +76,7 @@ class Task:
         self.run("design submit", self.people["designer"], execution_id=self.begin("designer"), body="同品类数量相加。")
 
     def review(self, name, findings=(), **kw):
-        eid = self.begin(name, independence_basis="独立测试上下文")
+        eid = self.begin(name, independence="independent", independence_basis="独立测试上下文")
         return self.run("review submit", self.people[name], execution_id=eid, body="审阅了库存汇总代码与约束。", findings=list(findings), **kw)
 
     def done(self, ex):

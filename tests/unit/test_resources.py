@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -26,9 +27,14 @@ def test_T46(tmp_path, task):
     assert len(entries) == 13
     for f in entries:
         assert f"name: {f.parent.name}\n" in f.read_text()
-        links = re.findall(r"\]\(([^)]+)\)", f.read_text())
-        assert links and all((f.parent / ref).is_file() for ref in links)
-        assert all("协议 1" in (f.parent / ref).read_text() for ref in links)
+        isolated = tmp_path / "standalone" / f.parent.name
+        shutil.copytree(f.parent, isolated)
+        names = re.findall(r"tea-flow reference (\w+)", (isolated / "SKILL.md").read_text())
+        assert set(names) == {"common", "roles", "protocol"}
+        for name in names:
+            proc = subprocess.run([sys.executable, "-m", "tea_flow", "reference", name], env=env,
+                                  cwd=isolated, text=True, capture_output=True, check=True)
+            assert proc.stdout == (ROOT / "references" / (name + ".md")).read_text()
 
 
 def test_T47(task):

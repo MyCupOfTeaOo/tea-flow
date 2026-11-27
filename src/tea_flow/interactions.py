@@ -40,13 +40,27 @@ def dedupe(ctx, d):
     require(not other["answer"] or primary["answer"] == other["answer"], "选择已答问题为主记录；不同决定需用户裁决")
     other.update(status="duplicate", duplicate_of=primary["interaction_id"], equivalence_basis=needed(d, "reason"))
     primary.setdefault("duplicates", []).append(other["interaction_id"])
+    originals = [primary, *(ctx.row("interactions", key) for key in primary["duplicates"])]
+    primary["proposers"] = list(dict.fromkeys(q["created_by"] for q in originals))
+    primary["blocked_scopes"] = [q["scope"] for q in originals]
+    primary["context_refs"] = list(dict.fromkeys(ref for q in originals for ref in q["context_refs"]))
     return primary
 
 
-def config(ctx, a):
+def config_value(ctx, a):
+    cfg = ctx.db["task"]["config"]
+    if a["key"] != "expected_count":
+        return cfg[a["key"]]
+    if a.get("batch_id"):
+        return ctx.row("batches", a["batch_id"])["expected_count"]
+    return cfg["review_expected_counts"].get(a.get("role"))
+
+
+def config(ctx, a, *, restoring=False, batch_counts=None):
     key = enum(a["key"], ("max_fix_rounds", "max_discussion_rounds", "expected_count"))
     value = a["value"]
-    require(type(value) is int and value >= (0 if key == "max_fix_rounds" else 1), "配置值超出范围")
+    require((restoring and key == "expected_count" and value is None) or
+            type(value) is int and value >= (0 if key == "max_fix_rounds" else 1), "配置值超出范围")
     cfg = ctx.db["task"]["config"]
     if key == "expected_count":
         if a.get("batch_id"):
@@ -59,13 +73,18 @@ def config(ctx, a):
             for bid in ctx.s["active_batches"]:
                 b = ctx.row("batches", bid)
                 if b["role"] == role and b["state"] == "collecting":
-                    b[key] = value
+                    if restoring:
+                        require(b[key] == a["applied_value"], "批次已被单独调整，请按当前批次重新配置", "INPUT_CHANGED")
+                    b[key] = (batch_counts or {}).get(bid, value)
     else:
         cfg[key] = value
         if key == "max_fix_rounds":
             ctx.s[key] = value
         else:
             for c in ctx.rows("conflicts"):
+                if c["status"] == "disputed" and c.get("limit_reached") and value > c["discussion_round"]:
+                    ctx.row("interactions", c["interaction_id"])["status"] = "superseded"
+                    c.update(status="open", interaction_id=None, limit_reached=False)
                 if c["status"] == "open":
                     c[key] = value
 
@@ -76,6 +95,17 @@ def apply(ctx, i, answer, decision):
         return
     s, op = ctx.s, a["op"]
     positive = answer.get("option_id") == "approve"
+    if op == "approve_fix_design":
+        require(s["phase"] == "fix_approval" and inputs(ctx.db) == a["input"] and a["report_id"] == s["report_id"]
+                and not s.get("invalidated") and s["fix_authorization"] == a["authorization"], "补批对象已改变", "INPUT_CHANGED")
+        ctx.active()
+        require(not ctx.blocked(), "存在其他待答依赖", "BLOCKED")
+        if positive:
+            s.update(approval_id=i["interaction_id"], approved_design_version=s["design_version"],
+                     approved_design_sha256=s["design_sha256"], phase="fix")
+        else:
+            workflow.cancel_fix_design(ctx)
+        return
     if op in ("approve_design", "deliver", "fix_scope"):
         phase = {"approve_design": "design_approval", "deliver": "delivery_approval", "fix_scope": "fix_approval"}[op]
         require(s["phase"] == phase and inputs(ctx.db) == a["input"] and not s.get("invalidated"),
@@ -91,7 +121,22 @@ def apply(ctx, i, answer, decision):
         positive = True
     if op == "resolve":
         c = ctx.row("conflicts", a["conflict_id"])
-        c.update(status="resolved", decision_id=decision["decision_id"])
+        require(c["status"] == "disputed" and c["interaction_id"] == i["interaction_id"], "裁决已过期", "INPUT_CHANGED")
+        findings = [ctx.row("findings", fid) for fid in c["source_ids"] if fid in ctx.db["findings"]]
+        outcomes = answer.get("finding_outcomes", {})
+        require(isinstance(outcomes, dict) and set(outcomes) == {f["finding_id"] for f in findings},
+                "请逐项登记用户对争议 Finding 的裁决")
+        for f in findings:
+            outcome = enum(outcomes[f["finding_id"]], ("upheld", "dismissed", "resolved", "unresolved"))
+            require(f["status"] == "disputed" and f["conflict_id"] == c["conflict_id"], "发现已发生变化")
+            if outcome == "resolved":
+                require(f.get("fix_execution_id") and any(e["wave_id"] == c["wave_id"] and
+                        e["status"] in ("submitted", "completed") and any(v["finding_id"] == f["finding_id"] and
+                        v["outcome"] == "resolved" for v in e.get("verifications", [])) for e in ctx.rows("executions")),
+                        "验证通过须有本轮审查者提交的修复复核证据")
+            f.update(status="dismissed" if outcome == "dismissed" else "open", decision_id=decision["decision_id"])
+        c.update(status="resolved", decision_id=decision["decision_id"], finding_outcomes=deepcopy(outcomes),
+                 resolved_revision=s["revision"] + 1)
         return
     if not positive:
         if op == "entry":
@@ -103,13 +148,18 @@ def apply(ctx, i, answer, decision):
         if s["mode"] == "design":
             workflow.delivery(ctx)
     elif op == "deliver":
+        if a["deferred"] != ctx.deferred_findings() or a["limitations"] != s["limitations"]:
+            # 兼容升级前已发出的交付单，以及暂停期间已回答、尚待应用的批准。
+            i.update(status="superseded", apply_on_resume=False)
+            fresh = workflow.confirm_delivery(ctx)
+            return dict(error="INPUT_CHANGED", message="交付限制已变化，请确认最新交付单", interaction_id=fresh["interaction_id"])
         require(not any(q["status"] == "waiting_for_user" for q in ctx.rows("interactions")), "请先处理剩余交互", "BLOCKED")
         require(a["report_id"] == s["report_id"] and not s["write_owner_execution_id"], "交付对象已改变")
         if s["mode"] != "design":
             report = ctx.row("reports", s["report_id"])
             require(report["input"] == inputs(ctx.db) and not any(
                 f["wave_id"] and f["status"] in ("open", "disputed", "accepted_for_fix", "fixed_pending_verification")
-                for f in ctx.rows("findings")), "交付仍有未处置的问题或报告输入已改变", "BLOCKED")
+                for f in ctx.code_findings()), "交付仍有未处置的问题或报告输入已改变", "BLOCKED")
         require(s["mode"] in ("review", "bug-review") or workflow.approved(ctx), "缺少有效设计批准", "BLOCKED")
         ctx.add("deliveries", "DEL", "delivery_id", **a, decision_id=decision["decision_id"],
                 status="accepted_with_limitations" if a["limitations"] or a["deferred"] else "verified_pass")
@@ -119,22 +169,36 @@ def apply(ctx, i, answer, decision):
     elif op == "fix_scope":
         require(a["report_id"] == s["report_id"], "报告已变更")
         fix, defer = answer.get("finding_ids", []), answer.get("defer", {})
+        required = set(a["candidates"])
+        optional = set(a.get("optional", []))
+        design_changes = set(a.get("design_changes", []))
         require(isinstance(fix, list) and len(set(fix)) == len(fix) and isinstance(defer, dict) and
-                set(fix).isdisjoint(defer) and set(fix) | set(defer) == set(a["candidates"]),
+                set(fix).isdisjoint(defer) and set(fix) <= required | optional and
+                required | design_changes <= set(fix) | set(defer) and
+                set(defer) <= required | design_changes | optional | set(a.get("report_only", [])),
                 "请明确列出修复范围，并逐项说明接受的剩余风险")
+        for fid in optional - set(fix) - set(defer):
+            ctx.row("findings", fid).update(status="reported_only", decision_id=decision["decision_id"])
         for fid, reason in defer.items():
             require(isinstance(reason, str) and reason.strip(), "延期必须记录风险")
             ctx.row("findings", fid).update(status="deferred_by_user", risk=reason, decision_id=decision["decision_id"])
         for fid in fix:
             f = ctx.row("findings", fid)
-            require(f["status"] == "open" and not f["duplicate_of"] and f["category"] != "design_gap", "设计缺陷须变更，仅可修复有效主项")
+            require(f["status"] in ("open", "accepted_for_fix") and not f["duplicate_of"] and f["category"] != "design_gap", "设计缺陷须变更，仅可修复有效主项")
             f["status"] = "accepted_for_fix"
         if fix:
-            require(workflow.approved(ctx), "修复需要有效设计，先登记 Change", "BLOCKED")
+            require(workflow.approved(ctx) or s["mode"] == "review" and s["design_version"], "修复需要有效设计", "BLOCKED")
             require(s["fix_rounds_started"] < s["max_fix_rounds"], "达到修复轮数上限，请调整配置或范围", "BLOCKED")
             s.update(fix_authorization=dict(report_id=s["report_id"], finding_ids=fix, design_version=s["design_version"],
                                             decision_id=decision["decision_id"]), phase="fix")
+            if not workflow.approved(ctx):
+                s["phase"] = "fix_approval"
+                ctx.confirm("design_approval", "请批准此导入设计作为已选修复项的写入基线。", dict(
+                    op="approve_fix_design", input=inputs(ctx.db), report_id=s["report_id"],
+                    path=ctx.db["versions"][str(s["design_version"])]["path"],
+                    authorization=deepcopy(s["fix_authorization"])), "phase")
         else:
+            s["fix_authorization"] = None
             workflow.delivery(ctx)
     elif op == "join_unknown":
         joined = claims.identity(ctx, dict(a, new_session_confirmed=True))
@@ -142,8 +206,17 @@ def apply(ctx, i, answer, decision):
         if not ctx.actor:
             ctx.actor = joined["participant_id"]
             decision["recorded_by"] = ctx.actor
-    elif op == "defer":
-        ctx.row("findings", a["finding_id"]).update(status="deferred_by_user", risk=a["reason"], decision_id=decision["decision_id"])
+    elif op in ("reopen_finding", "defer"):
+        f = ctx.row("findings", a["finding_id"])
+        batches = s["active_batches"] + s.get("last_batches", [])
+        current = (f in ctx.code_findings() and s["phase"] in ("code_review", "report") if f["wave_id"] else
+                   ctx.valid_finding_source(f) and f["batch_id"] in batches and s["phase"] in ("design_review", "design_revision"))
+        require(current and i["input"] == inputs(ctx.db) and f["status"] == a.get("prior", f["status"]),
+                "发现或处置依据已改变，请重新核对", "INPUT_CHANGED")
+        if op == "reopen_finding":
+            f.update(status="open", decision_id=decision["decision_id"], disposition_reason=a["reason"])
+        else:
+            f.update(status="deferred_by_user", risk=a["reason"], decision_id=decision["decision_id"])
     elif op == "claim":
         claims.claim_role(ctx, a["data"], a["participant"], approved=a["risks"])
     elif op == "force":
@@ -169,6 +242,10 @@ def apply(ctx, i, answer, decision):
     elif op == "stop_ack":
         workflow.stop_ack(ctx, a, manual=True)
     elif op == "config":
+        decision["previous_value"] = config_value(ctx, a)
+        if a["key"] == "expected_count" and not a.get("batch_id"):
+            decision["previous_batch_counts"] = {b["batch_id"]: b["expected_count"] for b in ctx.rows("batches")
+                                                 if b["role"] == a["role"] and b["state"] == "collecting"}
         config(ctx, a)
     elif op == "extra":
         workflow.extra(ctx, a["roles"])
@@ -180,8 +257,7 @@ def apply(ctx, i, answer, decision):
             s["skip_initial_review"] = answer.get("skip_review") is True
             if a.get("design"):
                 body = ctx.store.blob(ctx.db["files"]["requirements/initial.md"]["hash"])
-                s["requirements_revision"] = 1
-                ctx.store.put("requirements/v001.md", body)
+                workflow.requirement_version(ctx, body)
                 workflow.design_version(ctx, {"execution_id": None}, a["design"])
                 if s["skip_initial_review"]:
                     workflow.approval(ctx)
@@ -233,20 +309,125 @@ def apply(ctx, i, answer, decision):
             else:
                 old = ctx.db["snapshots"].get(s["snapshot_id"])
                 if old and old["manifest_sha256"] != ctx.manifest["manifest_sha256"]:
-                    for f in ctx.rows("findings"):
-                        if f["wave_id"] and f["status"] not in ("duplicate", "withdrawn"):
-                            f["status"] = "stale"
+                    workflow.invalidate_review(ctx)
                 from .artifacts import capture
                 capture(ctx)
                 s.update(mode="bug-review" if roles == ["bug-reviewer"] else "review", required_code_roles=roles)
             start_review(ctx, roles)
     elif op == "revise":
-        prior = ctx.row("interactions", a["prior"])
-        require(prior.get("decision_id") == a["prior_decision"], "原决定已变更")
-        prior.update(status="superseded", superseded_by=decision["decision_id"])
-        decision.update(supersedes=a["prior_decision"], revised_answer=a["proposed"])
-        require(s["lifecycle"] in ("active", "paused"), "变更已结束 Task 的决定需先重开", "BLOCKED")
-        workflow.change(ctx, "变更已登记决定 " + prior["interaction_id"] + " " + decision["user_evidence"])
+        revise(ctx, i, decision)
+
+
+def revise(ctx, confirmation, decision):
+    request = confirmation["action"]
+    prior = ctx.row("interactions", request["prior"])
+    previous = ctx.row("decisions", request["prior_decision"])
+    require(prior["decision_id"] == previous["decision_id"] and prior["status"] == "answered", "原决定已失效", "INPUT_CHANGED")
+    require(ctx.s["lifecycle"] in ("active", "paused"), "先重开已结束的 Task", "BLOCKED")
+    proposed = request["proposed"]
+    action = prior["action"] or {}
+    op = action.get("op")
+    reason = "变更决定 " + prior["interaction_id"] + "：" + decision["user_evidence"]
+    decision.update(supersedes=previous["decision_id"], interaction_id=prior["interaction_id"],
+                    confirmed_by=confirmation["interaction_id"], answer=deepcopy(proposed))
+    if op == "config" and previous["answer"].get("option_id") == "approve" and proposed.get("option_id") == "reject":
+        require("previous_value" in previous and config_value(ctx, action) == action["value"],
+                "配置已改变或缺少旧值，请使用 config set 明确指定目标值", "INPUT_CHANGED")
+        config(ctx, dict(action, value=previous["previous_value"], applied_value=action["value"]), restoring=True,
+               batch_counts=previous.get("previous_batch_counts", {}))
+    elif not op:
+        # 仍在处理原节点时直接采用新答案。只有已使用旧答案的下游需要重新验证。
+        ex = ctx.db["executions"].get(prior["execution_id"])
+        consumed = prior["phase"] != ctx.s["phase"] or ex and ex["status"] in ("submitted", "completed")
+        if consumed and prior["scope"]["kind"] != "operation":
+            if prior["phase"] in ("requirements", "design", "design_review", "design_revision", "design_approval"):
+                workflow.change(ctx, reason)
+            elif ctx.s["current_wave_id"]:
+                workflow.reassess(ctx, reason)
+    elif op in ("approve_design", "approve_fix_design") and proposed.get("option_id") == "reject":
+        s = ctx.s
+        require(s["approval_id"] == prior["interaction_id"], "已有更新的设计批准", "INPUT_CHANGED")
+        s.update(approval_id=None, approved_design_version=None, approved_design_sha256=None)
+        if op == "approve_fix_design":
+            if s["phase"] == "fix" and not s["write_owner_execution_id"] and s["report_id"] == action["report_id"]:
+                workflow.cancel_fix_design(ctx)
+            else:
+                workflow.reassess(ctx, reason)
+        elif s["phase"] in ("implementation", "delivery_approval") and not s["write_owner_execution_id"] and not s["current_wave_id"]:
+            workflow.retire_approvals(ctx)
+            s["phase"] = "design_revision"
+        else:
+            workflow.change(ctx, reason)
+    elif op == "entry" and prior["answer"].get("option_id") != "reject":
+        workflow.change(ctx, reason)
+    elif op == "fix_scope" and prior["answer"].get("option_id") == "reject":
+        s = ctx.s
+        items = ctx.code_findings()
+        report = ctx.row("reports", action["report_id"])
+        require(s["phase"] == "report" and s["current_wave_id"] == report["wave_id"] and
+                not s["write_owner_execution_id"] and not s.get("invalidated") and
+                workflow.fix_scope_action(ctx, items) == action and
+                sorted(f["finding_id"] for f in items) == report["finding_ids"],
+                "报告、输入或候选处置已变化，请按当前报告确认修复范围", "INPUT_CHANGED")
+        require(not ctx.blocked(), "报告仍有待答依赖", "BLOCKED")
+        for ex in ctx.rows("executions"):
+            if ex["wave_id"] == report["wave_id"] and ex["phase"] == "report" and ex["status"] in ACTIVE:
+                require(not ctx.blocked(ex["execution_id"]) and not ex["dependencies"], "报告仍有待答依赖", "BLOCKED")
+                claims.interrupt(ctx, ex, "stale")
+        s["phase"] = "fix_approval"
+        apply(ctx, prior, proposed, decision)
+    elif op == "fix_scope" and ctx.s["current_wave_id"]:
+        if (ctx.s["phase"] in ("fix", "fix_approval", "delivery_approval") and
+                not ctx.s["write_owner_execution_id"] and inputs(ctx.db) == action["input"] and
+                ctx.s["report_id"] == action["report_id"]):
+            for fid in set(action.get("optional", [])) | set(prior["answer"].get("finding_ids", [])) | set(prior["answer"].get("defer", {})):
+                f = ctx.row("findings", fid)
+                f["status"] = "reported_only" if f["scope"] == "unrelated_existing" else "open"
+            workflow.retire_approvals(ctx)
+            ctx.s.update(phase="fix_approval", fix_authorization=None)
+            apply(ctx, prior, proposed, decision)
+        else:
+            workflow.reassess(ctx, reason)
+    elif op == "resolve":
+        c = ctx.row("conflicts", action["conflict_id"])
+        require(c["status"] == "resolved" and c["decision_id"] == previous["decision_id"] and
+                (not c["wave_id"] or c["wave_id"] == ctx.s["current_wave_id"]) and
+                prior["input"] == inputs(ctx.db) and not ctx.s.get("invalidated") and not ctx.s["write_owner_execution_id"],
+                "裁决输入已变化，需重新审查当前证据", "INPUT_CHANGED")
+        c["status"] = "disputed"
+        for fid in c["source_ids"]:
+            if fid in ctx.db["findings"]:
+                ctx.row("findings", fid)["status"] = "disputed"
+        apply(ctx, prior, proposed, decision)
+        if not c["wave_id"] and ctx.s["current_wave_id"]:
+            # 实施后追加的设计查漏已有代码依赖，沿变更流程使下游输入失效。
+            workflow.retire_approvals(ctx)
+            workflow.change(ctx, reason)
+        elif not c["wave_id"] and ctx.s["phase"] in ("design_approval", "delivery_approval", "implementation"):
+            workflow.retire_approvals(ctx)
+            batches = [ctx.row("findings", fid)["batch_id"] for fid in c["source_ids"] if fid in ctx.db["findings"]]
+            ctx.s.update(phase="design_revision", approval_id=None, approved_design_version=None, approved_design_sha256=None,
+                         last_batches=list(dict.fromkeys(ctx.s.get("last_batches", []) + batches)))
+        elif c["wave_id"] and ctx.s["phase"] in ("fix_approval", "delivery_approval", "fix"):
+            workflow.retire_approvals(ctx)
+            ctx.s.update(phase="report", fix_authorization=None)
+    elif prior["answer"].get("option_id") == "reject":
+        # 原操作未执行；按当前输入和资格重新校验。
+        apply(ctx, prior, proposed, decision)
+    elif op == "defer" and proposed.get("option_id") == "reject":
+        f = ctx.row("findings", action["finding_id"])
+        require(ctx.s["phase"] == "report" and f in ctx.code_findings() and f.get("decision_id") == previous["decision_id"],
+                "请先返回报告阶段重新评估该问题", "BLOCKED")
+        f.update(status="open", decision_id=decision["decision_id"])
+    elif op in ("pause", "pause_participant") and proposed.get("option_id") == "reject":
+        from .actions import dispatch
+        require(not ctx.s["stop_action"] and (op == "pause" or action["participant"] == ctx.actor),
+                "请等待停止回执或由原参与者恢复", "BLOCKED")
+        dispatch(ctx, "resume", dict(scope="task" if op == "pause" else "participant", user_evidence=reason))
+    else:
+        # 已执行的接管、写入或交付无法通过替换旧答案撤销，应走当前对象的逆向操作。
+        require(False, "该操作已生效，请按当前对象使用接管、恢复、重开或补审操作", "INVALID_TRANSITION")
+    prior.update(answer=deepcopy(proposed), decision_id=decision["decision_id"])
 
 
 def answer(ctx, d):
@@ -271,12 +452,13 @@ def answer(ctx, d):
                        recorded_by=ctx.actor, source=d["source"], user_evidence=d["user_evidence"], input=i["input"],
                        timestamp=now(), supersedes=None)
     i.update(status="answered", decision_id=decision["decision_id"], answer=ans)
-    if ctx.s["lifecycle"] == "paused" and i["action"] and i["action"]["op"] in ("approve_design", "deliver", "fix_scope", "extra"):
+    result = None
+    if ctx.s["lifecycle"] == "paused" and i["action"] and i["action"]["op"] in ("approve_design", "approve_fix_design", "deliver", "fix_scope", "extra"):
         i["apply_on_resume"] = True
     else:
-        apply(ctx, i, ans, decision)
+        result = apply(ctx, i, ans, decision)
     ctx.store.put("decisions/decisions.jsonl", encoded(decision) + b"\n", "append")
-    return decision
+    return result or decision
 
 
 def conflict(ctx, d, opening):
@@ -285,42 +467,66 @@ def conflict(ctx, d, opening):
     mids = refs(ctx, d.get("message_ids", []), ("messages",))
     if opening:
         parties = refs(ctx, d.get("parties", []), ("participants",))
-        require(len(set(parties)) >= 2 and ctx.actor in parties and mids, "争议需要相关各方及交流引用")
-        c = ctx.add("conflicts", "CF", "conflict_id", subject=needed(d, "subject"), parties=parties, phase=ctx.s["phase"],
+        require(len(set(parties)) == len(parties) >= 2 and (ctx.actor in parties or ctx.claims(ctx.actor, "reporter")) and mids, "争议需要相关各方及交流引用")
+        c = ctx.add("conflicts", "CF", "conflict_id", subject=needed(d, "subject"), parties=parties, phase=ctx.s["phase"], wave_id=ctx.s["current_wave_id"],
                     source_ids=refs(ctx, d.get("source_ids", []), ("findings", "executions", "messages")), message_ids=mids,
                     status="open", discussion_round=0, max_discussion_rounds=ctx.db["task"]["config"]["max_discussion_rounds"],
                     contributions=[], agreements=[], interaction_id=None, decision_id=None, created_by=ctx.actor)
+        # 按争议来源识别职责，接管其他职责不会同时接管发言资格。
+        c["party_claims"] = {}
+        sources = set(mids + c["source_ids"])
+        for fid in sources.intersection(ctx.db["findings"]):
+            sources.add(ctx.row("findings", fid)["source_execution_id"])
+        for party in parties:
+            roles = {m["role"] for m in ctx.rows("messages") if m["message_id"] in sources and m["participant_id"] == party and m["role"]}
+            roles.update(e["role"] for e in ctx.rows("executions") if e["execution_id"] in sources and e["participant_id"] == party)
+            candidates = [claim for claim in ctx.claims(party) if not roles or claim["role"] in roles]
+            if len(candidates) == 1:
+                c["party_claims"][party] = candidates[0]["claim_id"]
         for fid in c["source_ids"]:
             if fid in ctx.db["findings"]:
-                ctx.row("findings", fid).update(status="disputed", conflict_id=c["conflict_id"])
+                f = ctx.row("findings", fid)
+                require(ctx.valid_finding_source(f) and f["status"] in ("open", "fixed_pending_verification", "closed_verified")
+                        and (f in ctx.code_findings() if f["wave_id"] else f["batch_id"] in
+                             ctx.s["active_batches"] + ctx.s.get("last_batches", [])), "不能对历史或失效发现发起争议")
+                c.setdefault("prior_status", {})[fid] = f["status"]
+                f.update(status="disputed", conflict_id=c["conflict_id"])
         return c
     c = ctx.row("conflicts", needed(d, "conflict_id"))
-    require(ctx.actor in c["parties"] and c["status"] == "open", "当前参与者不能更新该争议")
+    represented = [p for p in c["parties"] if c.get("representatives", {}).get(p, p) == ctx.actor]
     action = enum(d.get("action"), ("round", "agree", "withdraw", "escalate"))
-    require(mids and all(ctx.row("messages", m)["participant_id"] == ctx.actor for m in mids), "需要本人显式交流记录")
+    facilitating = (action in ("escalate", "withdraw") and ctx.claims(ctx.actor, "reporter"))
+    require(c["status"] == "open" and (represented or facilitating), "当前参与者不能更新该争议")
+    require(mids and (facilitating or all(ctx.row("messages", m)["participant_id"] == ctx.actor for m in mids)),
+            "需要显式交流记录")
     if action == "round":
         used = c.setdefault("round_messages", [])
         require(set(mids) - set(used), "新回合需要新的显式立场或确认无补充的消息")
         used.extend(mids)
-        c["agreements"] = [p for p in c["agreements"] if p != ctx.actor]
+        c["agreements"] = [p for p in c["agreements"] if p not in represented]
     c["message_ids"] = list(dict.fromkeys(c["message_ids"] + mids))
     if action == "withdraw":
         require(c["created_by"] == ctx.actor, "仅提出者可撤回")
         c["status"] = "withdrawn"
     if action == "agree":
-        c["agreements"] = sorted(set(c["agreements"]) | {ctx.actor})
+        c["agreements"] = sorted(set(c["agreements"]) | set(represented))
         if set(c["agreements"]) == set(c["parties"]):
             c["status"] = "agreed"
+    if c["status"] in ("withdrawn", "agreed"):
+        for fid, status in c.get("prior_status", {}).items():
+            f = ctx.row("findings", fid)
+            if f["status"] == "disputed" and f["conflict_id"] == c["conflict_id"]:
+                f["status"] = status
     if action == "round":
-        require(ctx.actor not in c["contributions"], "本方已登记本轮立场")
-        c["contributions"].append(ctx.actor)
+        require(not set(represented).intersection(c["contributions"]), "本方已登记本轮立场")
+        c["contributions"].extend(represented)
         if set(c["contributions"]) == set(c["parties"]):
             c["discussion_round"] += 1
             c["contributions"] = []
-    if action == "escalate" or c["discussion_round"] >= c["max_discussion_rounds"]:
+    if c["status"] == "open" and (action == "escalate" or c["discussion_round"] >= c["max_discussion_rounds"]):
         options = d.get("options", [])
         i = ctx.question("conflict_resolution", c["subject"], "phase", [ctx.s["phase"]], options=options,
                          action=dict(op="resolve", conflict_id=c["conflict_id"]), refs=c["message_ids"],
                          parties=c["parties"], source_ids=c["source_ids"])
-        c.update(status="disputed", interaction_id=i["interaction_id"])
+        c.update(status="disputed", interaction_id=i["interaction_id"], limit_reached=action != "escalate")
     return c

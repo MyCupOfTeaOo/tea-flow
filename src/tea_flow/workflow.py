@@ -1,9 +1,9 @@
 from copy import deepcopy
 
 from .artifacts import capture
-from .claims import execution, interrupt, release, risks
+from .claims import execution, interrupt, pending_questions, release, risks
 from .model import ACTIVE, PHASE_ROLE, REVIEWERS, WRITERS, enum, inputs, needed, now, require, sha
-from .reviews import batch, report_evidence, start_review
+from .reviews import batch, report_evidence, retire_wave_conflicts, start_review
 
 
 def code_roles(ctx):
@@ -34,8 +34,12 @@ def begin(ctx, data):
         ex = old[0] if old else execution(ctx, claim)
     eid = ex["execution_id"]
     for i in ctx.rows("interactions"):
-        if i.get("successor_claim_id") == claim["claim_id"] and eid not in i["scope"]["ids"]:
-            i["scope"]["ids"].append(eid)
+        if i.get("successor_claim_id") == claim["claim_id"]:
+            if eid not in i["scope"]["ids"]:
+                i["scope"]["ids"].append(eid)
+            if role not in REVIEWERS:
+                # 本次接续执行已承接问题，持续认领的后续阶段有各自的执行范围。
+                i.pop("successor_claim_id", None)
     require(not ctx.blocked(eid, ex["batch_id"]) and ex["status"] in ("pending", "running"), "执行被阻塞或已提交", "BLOCKED")
     if ex["status"] == "running":
         return ex
@@ -55,10 +59,26 @@ def begin(ctx, data):
         ex["base_snapshot_id"] = capture(ctx)
         s["write_owner_execution_id"] = eid
     evidence = data.get("independence_basis")
+    independence = enum(data.get("independence", "unknown"),
+                        ("unknown", "independent", "self_review"))
+    if role in REVIEWERS and risks(ctx, ctx.actor, role):
+        independence = "self_review"
+    require(independence != "independent" or role in REVIEWERS and evidence, "独立审查需登记依据")
     ex.update(started_at=now(), status="running", input=inputs(ctx.db), independence_basis=evidence,
-              independence="self_review" if role in REVIEWERS and risks(ctx, ctx.actor, role) else
-              ("independent" if role in REVIEWERS and evidence else "unknown"))
+              independence=independence)
     return ex
+
+
+def requirement_version(ctx, body, execution_id=None):
+    s = ctx.s
+    s["requirements_revision"] += 1
+    version = s["requirements_revision"]
+    path = f"requirements/v{version:03}.md"
+    digest = ctx.store.put(path, body)
+    ctx.store.put("requirements/current.md", body, "draft")
+    ctx.db["requirement_versions"][str(version)] = dict(path=path, version=version, sha256=digest,
+        execution_id=execution_id, author=deepcopy(ctx.row("participants", ctx.actor)))
+    return path
 
 
 def design_version(ctx, ex, body):
@@ -91,18 +111,28 @@ def return_from_extra(ctx):
         if item.get("suspended_phase") == saved["phase"] and item["status"] == "active":
             item["status"] = "settled"
     ctx.s.update(saved, review_return=None)
+    if saved["phase"] == "delivery_approval":
+        confirm_delivery(ctx)
     return True
 
 
 def delivery(ctx):
-    if return_from_extra(ctx):
-        return
+    if not return_from_extra(ctx):
+        ctx.s["phase"] = "delivery_approval"
+        return confirm_delivery(ctx)
+
+
+def confirm_delivery(ctx):
     s = ctx.s
-    s["phase"] = "delivery_approval"
-    deferred = [f["finding_id"] for f in ctx.rows("findings") if f["status"] == "deferred_by_user"]
-    return ctx.confirm("delivery_approval", "请确认交付对象、验证证据和列出的剩余风险。", dict(op="deliver",
-                       input=inputs(ctx.db), report_id=s["report_id"], limitations=list(s["limitations"]), deferred=deferred,
-                       scope=ctx.db["task"]["scope"], mode=s["mode"], review_batches=s.get("last_batches", [])), "phase")
+    action = dict(op="deliver", input=inputs(ctx.db), report_id=s["report_id"], limitations=list(s["limitations"]),
+                  deferred=ctx.deferred_findings(), scope=ctx.db["task"]["scope"], mode=s["mode"],
+                  review_batches=s.get("last_batches", []))
+    for i in ctx.rows("interactions"):
+        if i["kind"] == "delivery_approval" and (i["status"] == "waiting_for_user" or i.get("apply_on_resume")):
+            if i["action"] == action:
+                return i
+            i.update(status="superseded", apply_on_resume=False)
+    return ctx.confirm("delivery_approval", "请确认交付对象、验证证据和列出的剩余风险。", action, "phase")
 
 
 def design_submit(ctx, data):
@@ -113,18 +143,21 @@ def design_submit(ctx, data):
     revision = ex["phase"] == "design_revision"
     dispositions = data.get("dispositions", {})
     if revision:
-        findings = [f for f in ctx.rows("findings") if f["batch_id"] in s.get("last_batches", [])]
+        findings = [f for f in ctx.rows("findings") if f["batch_id"] in s.get("last_batches", []) and
+                    ctx.valid_finding_source(f) and f["status"] != "stale"]
         require(set(dispositions) == {f["finding_id"] for f in findings}, "必须逐项处理全部查漏发现")
         for f in findings:
             d = dispositions[f["finding_id"]]
-            enum(d["status"], ("accepted", "clarified", "duplicate", "withdrawn", "disputed", "deferred_by_user"))
+            enum(d["status"], ("accepted", "clarified", "duplicate", "withdrawn", "disputed", "deferred_by_user", "dismissed"))
             needed(d, "reason")
-            if d["status"] in ("withdrawn", "duplicate", "deferred_by_user"):
+            if d["status"] in ("withdrawn", "duplicate", "deferred_by_user", "dismissed"):
                 require(f["status"] == d["status"], "处置缺少撤回、去重或用户决定")
             if d["status"] == "disputed":
                 require(f["conflict_id"] and ctx.row("conflicts", f["conflict_id"])["status"] == "resolved", "争议尚未裁决")
         require(not any(c["status"] in ("open", "disputed") for c in ctx.rows("conflicts")), "存在未处理的争议", "BLOCKED")
-    changed = sha(body.encode()) != s["design_sha256"]
+    previous = ctx.db["versions"].get(str(s["design_version"]))
+    changed = (not previous or sha(body.encode()) != s["design_sha256"] or
+               previous["requirements_revision"] != s["requirements_revision"])
     material = changed and (not revision or enum(data.get("change_type"), ("material", "editorial")) == "material")
     if changed and revision:
         needed(data, "reason")
@@ -139,7 +172,11 @@ def design_submit(ctx, data):
         for old in ctx.rows("executions"):
             if old["status"] in ACTIVE and old["input"]["design_version"] != s["design_version"]:
                 interrupt(ctx, old, "stale")
-    if s["mode"] == "implement" and not revision and s.get("skip_initial_review"):
+    editorial_hash = s.pop("editorial_change", None)
+    if editorial_hash == s["design_sha256"] and data.get("change_type") == "editorial":
+        needed(data, "reason")
+        approval(ctx)
+    elif s["mode"] == "implement" and not revision and s.get("skip_initial_review"):
         approval(ctx)
     elif material or not revision:
         start_review(ctx, ["design-reviewer"])
@@ -167,10 +204,7 @@ def submit(ctx, data):
     s = ctx.s
     body = needed(data, "body")
     if phase == "requirements" and role == "designer":
-        s["requirements_revision"] += 1
-        path = f"requirements/v{s['requirements_revision']:03}.md"
-        ctx.store.put(path, body)
-        ctx.store.put("requirements/current.md", body, "draft")
+        path = requirement_version(ctx, body, ex["execution_id"])
         s["phase"] = "design"
     else:
         require(role in WRITERS and s["write_owner_execution_id"] == ex["execution_id"] and approved(ctx),
@@ -216,12 +250,13 @@ def submit(ctx, data):
                                                fix_evidence=evidence)
         ex["output_snapshot_id"] = capture(ctx)
         s["write_owner_execution_id"] = None
-        roles = code_roles(ctx)
-        for extra in ctx.rows("extras"):
-            if extra["status"] == "waiting_checkpoint" and set(extra["roles"]) <= set(REVIEWERS[1:]):
-                roles = list(dict.fromkeys(roles + extra["roles"]))
-                extra["status"] = "active"
+        queued = [item for item in ctx.rows("extras") if item["status"] == "waiting_checkpoint"
+                  and set(item["roles"]) <= set(REVIEWERS[1:])]
+        roles = list(dict.fromkeys(code_roles(ctx) + [role for item in queued for role in item["roles"]]))
         start_review(ctx, roles)
+        for item in queued:
+            item.update(status="active", batches=[bid for bid in s["active_batches"]
+                        if ctx.row("batches", bid)["role"] in item["roles"]])
         for item in list(ctx.rows("extras")):
             if item["status"] == "waiting_checkpoint" and item["roles"] == ["design-reviewer"]:
                 open_extra(ctx, item)
@@ -230,27 +265,74 @@ def submit(ctx, data):
     return ex
 
 
+def assess_verifications(ctx, wid, resolutions):
+    require(isinstance(resolutions, dict), "报告复核结论应按 Finding ID 列出")
+    results = {}
+    submitted = {}
+    for e in ctx.rows("executions"):
+        if e["wave_id"] == wid and e["status"] == "completed":
+            for v in e.get("verifications", []):
+                fid = v["finding_id"]
+                results.setdefault(fid, []).append(v)
+                submitted[fid] = max(submitted.get(fid, 0), e.get("submitted_revision", 0))
+    for fid, evidence in results.items():
+        f = ctx.row("findings", fid)
+        outcomes = {v["outcome"] for v in evidence}
+        if f["status"] in ("dismissed", "withdrawn", "stale"):
+            continue
+        if f.get("rediscovered_wave") == wid:
+            outcomes.add("unresolved")
+        c = ctx.db["conflicts"].get(f["conflict_id"], {})
+        ruling = c.get("finding_outcomes", {}).get(fid) if c.get("wave_id") == wid else None
+        if ruling == "upheld":
+            ruling = "unresolved"
+        if ruling == "unresolved":
+            outcomes.add(ruling)
+        if len(outcomes) > 1:
+            outcome = ruling
+            require(c.get("status") == "resolved" and c.get("wave_id") == wid and outcome in outcomes and
+                    c.get("resolved_revision", 0) >= max(submitted[fid], f.get("rediscovered_revision", 0)),
+                    "本轮复核存在相反证据，需要关联该主项的明确裁决", "BLOCKED", finding_id=fid)
+        else:
+            outcome = next(iter(outcomes))
+        if fid in resolutions:
+            require(resolutions[fid] == outcome, "报告结论与本轮证据或用户裁决不符")
+        # 重出报告时，相同证据不能再次覆盖用户后续确认的延期或重开。
+        assessment = [wid, submitted[fid], f.get("rediscovered_revision"), c.get("resolved_revision"), outcome]
+        if assessment != f.get("assessment"):
+            f.update(status="closed_verified" if outcome == "resolved" else "open", verification_evidence=evidence,
+                     last_wave_id=wid, assessment=assessment)
+    require(set(resolutions) <= results.keys(), "报告结论缺少相应复核证据")
+
+
+def fix_scope_action(ctx, items):
+    groups = dict(candidates=[], optional=[], design_changes=[], report_only=[])
+    for f in items:
+        if f["status"] == "reported_only":
+            group = "report_only"
+        elif f["status"] not in ("open", "accepted_for_fix", "disputed"):
+            continue
+        elif f["category"] == "design_gap":
+            group = "design_changes"
+        elif f["scope"] == "exposed_existing":
+            group = "optional"
+        else:
+            group = "candidates"
+        groups[group].append(f["finding_id"])
+    return dict(op="fix_scope", report_id=ctx.s["report_id"], input=inputs(ctx.db), **groups)
+
+
 def report(ctx, data):
     ex = ctx.execution(data)
     s = ctx.s
     wid = s["current_wave_id"]
     require(ex["role"] == "reporter" and ctx.row("waves", wid)["status"] == "settled", "审查尚未汇合", "BLOCKED")
     require(not any(c["status"] in ("open", "disputed") for c in ctx.rows("conflicts")), "争议仍未处置", "BLOCKED")
-    results = {}
-    for e in ctx.rows("executions"):
-        if e["wave_id"] == wid and e["status"] == "completed":
-            for v in e.get("verifications", []):
-                results.setdefault(v["finding_id"], []).append(v)
-    for fid, evidence in results.items():
-        f = ctx.row("findings", fid)
-        outcomes = {v["outcome"] for v in evidence}
-        if len(outcomes) > 1:
-            require(f["conflict_id"] and ctx.row("conflicts", f["conflict_id"])["status"] == "resolved",
-                    "复核结论不一致，需要用户裁决", "BLOCKED")
-        outcome = evidence[0]["outcome"] if len(outcomes) == 1 else enum(data.get("resolutions", {}).get(fid), outcomes)
-        f.update(status="closed_verified" if outcome == "resolved" else "open", verification_evidence=evidence,
-                 last_wave_id=wid)
-    items = [f for f in ctx.rows("findings") if f["wave_id"] and f["status"] not in ("duplicate", "withdrawn", "stale")]
+    assess_verifications(ctx, wid, data.get("resolutions", {}))
+    items = ctx.code_findings()
+    for f in items:
+        if f["status"] == "open" and f["scope"] == "unrelated_existing":
+            f["status"] = "reported_only"
     require(not any(f["status"] == "fixed_pending_verification" for f in items), "修复项缺少本轮复核证据", "BLOCKED")
     ids = {f["finding_id"] for f in items}
     require(set(data.get("finding_ids", [])) == ids, "报告必须列出全部有效主 Finding", expected=sorted(ids))
@@ -259,7 +341,7 @@ def report(ctx, data):
                 author=deepcopy(ctx.row("participants", ctx.actor)), execution_id=ex["execution_id"])
     path = f"review/{wid}/reports/{r['report_id']}.md"
     msg = ctx.log(body + "\n" + report_evidence(ctx, wid, items), "report", ex=ex, path=path)
-    ctx.store.put(f"review/{wid}/report.md", ctx.store.blob(ctx.db["files"][path]["hash"]), "current")
+    ctx.store.put(f"review/{wid}/report.md", ctx.store.file_bytes(path), "current")
     r.update(path=path, sha256=ctx.db["files"][path]["hash"])
     s["report_id"] = r["report_id"]
     ex.update(result_artifact=path, result_message_id=msg["message_id"])
@@ -268,16 +350,20 @@ def report(ctx, data):
         ctx.row("rounds", s["round_id"])["status"] = "completed"
         s["fix_rounds_completed"] += 1
         s["round_id"] = None
-    todo = [f["finding_id"] for f in items if f["status"] in ("open", "accepted_for_fix", "disputed")]
+    action = fix_scope_action(ctx, items)
+    todo = sorted(action["candidates"] + action["optional"] + action["design_changes"])
     if todo:
         s["phase"] = "fix_approval"
         auth = s["fix_authorization"]
-        if auth and set(todo) == set(auth["finding_ids"]) and auth["design_version"] == s["design_version"] and s["fix_rounds_started"] < s["max_fix_rounds"]:
+        if (auth and not action["design_changes"] and set(todo) <= set(auth["finding_ids"])
+                and auth["design_version"] == s["design_version"] and s["fix_rounds_started"] < s["max_fix_rounds"]):
+            auth["finding_ids"] = todo
+            for fid in todo:
+                ctx.row("findings", fid)["status"] = "accepted_for_fix"
             auth["report_id"] = r["report_id"]
             s["phase"] = "fix"
         else:
-            ctx.confirm("fix_scope_approval", "请按主 Finding 指定修复项及明确接受的其余风险，设计缺陷需变更。", dict(
-                op="fix_scope", report_id=r["report_id"], candidates=todo, input=inputs(ctx.db)), "phase")
+            ctx.confirm("fix_scope_approval", "请按主 Finding 指定修复项及明确接受的其余风险，设计缺陷需变更。", action, "phase")
     else:
         delivery(ctx)
     return r
@@ -312,6 +398,45 @@ def change(ctx, description):
     return c
 
 
+def invalidate_wave(ctx):
+    wid = ctx.s["current_wave_id"]
+    if not wid:
+        return
+    retire_wave_conflicts(ctx, wid)
+    if not any(d.get("report_id") and ctx.row("reports", d["report_id"])["wave_id"] == wid
+               for d in ctx.rows("deliveries")):
+        ctx.row("waves", wid)["status"] = "stale"
+
+
+def invalidate_review(ctx):
+    invalidate_wave(ctx)
+    # 旧交付的最终处置保留在历史索引中，新的需求从独立清单开始。
+    for f in ctx.code_findings():
+        if f["status"] in ("open", "accepted_for_fix", "fixed_pending_verification", "disputed"):
+            f["status"] = "stale"
+    ctx.s["finding_checkpoint"] = len(ctx.db["findings"])
+
+
+def cancel_fix_design(ctx):
+    for fid in ctx.s["fix_authorization"]["finding_ids"]:
+        ctx.row("findings", fid)["status"] = "open"
+    ctx.s.update(phase="report", fix_authorization=None)
+
+
+def retire_approvals(ctx):
+    for i in ctx.rows("interactions"):
+        if (i["status"] == "waiting_for_user" or i.get("apply_on_resume")) and i["kind"] in (
+                "delivery_approval", "fix_scope_approval", "design_approval"):
+            i.update(status="superseded", apply_on_resume=False)
+
+
+def reassess(ctx, reason):
+    require(ctx.s["current_wave_id"], "缺少待重新审查的代码输入")
+    stop(ctx, "reassess_review", reason)
+    ctx.s["fix_authorization"] = None
+    retire_approvals(ctx)
+
+
 def settle_stop(ctx):
     s = ctx.s
     action = s["stop_action"]
@@ -325,9 +450,7 @@ def settle_stop(ctx):
         for i in ctx.rows("interactions"):
             if i.get("apply_on_resume") or i["status"] == "waiting_for_user" and i["scope"]["kind"] != "operation":
                 i.update(status="superseded", apply_on_resume=False)
-        for f in ctx.rows("findings"):
-            if f["status"] not in ("withdrawn", "duplicate"):
-                f["status"] = "stale"
+        invalidate_review(ctx)
         for b in s["active_batches"]:
             ctx.row("batches", b)["state"] = "stale"
         for ex in ctx.rows("executions"):
@@ -338,9 +461,26 @@ def settle_stop(ctx):
                 c["status"] = "superseded"
         if s["round_id"]:
             ctx.row("rounds", s["round_id"])["status"] = "interrupted"
-        s.update(phase="requirements", pending_change_id=None, active_batches=[], approved_design_version=None,
+        editorial = (change_record.get("draft_sha256") if change_record.get("change_type") == "editorial" else None)
+        s.update(phase="design" if editorial else "requirements", editorial_change=editorial,
+                 pending_change_id=None, active_batches=[], last_batches=[], approved_design_version=None,
                  approved_design_sha256=None, current_wave_id=None, snapshot_id=None, invalidated=None,
                  report_id=None, round_id=None, entry_confirmed=True, skip_initial_review=False, review_return=None)
+    elif op == "reassess_review":
+        invalidate_review(ctx)
+        for bid in s["active_batches"]:
+            ctx.row("batches", bid)["state"] = "stale"
+        for c in ctx.rows("conflicts"):
+            if c["status"] in ("open", "disputed"):
+                c["status"] = "superseded"
+        for i in ctx.rows("interactions"):
+            if i["status"] == "waiting_for_user" and i["scope"]["kind"] != "operation":
+                i["status"] = "superseded"
+        if s["round_id"]:
+            ctx.row("rounds", s["round_id"])["status"] = "interrupted"
+        capture(ctx)
+        s.update(round_id=None, report_id=None, invalidated=None)
+        start_review(ctx, code_roles(ctx))
     elif op == "close":
         s["lifecycle"] = "closed"
         for i in ctx.rows("interactions"):
@@ -367,6 +507,15 @@ def stop_ack(ctx, data, manual=False):
               stop_source="explicit_user_response" if manual else "executor", finished_at=now())
     if ctx.s["write_owner_execution_id"] == ex["execution_id"]:
         ctx.s["write_owner_execution_id"] = None
+    stop = ctx.s["stop_action"]
+    if stop and stop["op"] in ("pause", "pause_participant"):
+        if ex["batch_id"]:
+            # 审查暂停保留同一执行的成员资格、问题及定向澄清依赖。
+            ex.update(status="paused", finished_at=None)
+        else:
+            # 独占角色恢复时会重新取得执行资格，未答问题须在新执行开始前阻塞认领。
+            for question in pending_questions(ctx, ex["claim_id"], {ex["execution_id"]}):
+                question["successor_claim_id"] = ex["claim_id"]
     if ctx.s["pending_change_id"]:
         ctx.row("changes", ctx.s["pending_change_id"])["stop_acknowledgements"].append(ex["execution_id"])
     return ex
@@ -379,45 +528,71 @@ def extra(ctx, roles):
     design = roles == ["design-reviewer"]
     require(design or "design-reviewer" not in roles, "设计查漏和代码审查需分开申请")
     item = ctx.add("extras", "EXTRA", "extra_id", roles=roles, resume_phase=s["phase"], status="active")
-    if s["write_owner_execution_id"] or s["phase"] in ("implementation", "fix") and not design or not s["design_version"] and design:
+    if (s["write_owner_execution_id"] or s["phase"] in ("implementation", "fix") and not design and not s.get("invalidated")
+            or not s["design_version"] and design):
         item["status"] = "waiting_checkpoint"
         return item
     return open_extra(ctx, item)
+
+
+def review_changed_source(ctx, item):
+    s = ctx.s
+    wid = s["current_wave_id"]
+    roles = ctx.row("waves", wid)["roles"] if wid else code_roles(ctx)
+    invalidate_wave(ctx)
+    for bid in s["active_batches"]:
+        ctx.row("batches", bid)["state"] = "stale"
+    for f in ctx.code_findings():
+        if f["wave_id"] == wid and f["status"] in ("open", "disputed", "accepted_for_fix"):
+            f["status"] = "stale"
+        elif f["status"] == "accepted_for_fix":
+            f["status"] = "open"
+    for ex in ctx.rows("executions"):
+        if ex["wave_id"] == wid:
+            interrupt(ctx, ex, "stale")
+    for i in ctx.rows("interactions"):
+        if (i["status"] == "waiting_for_user" and i["scope"]["kind"] not in ("operation", "task") and
+                i["input"]["snapshot_id"] == s["snapshot_id"]):
+            i["status"] = "superseded"
+    if s["phase"] == "fix" and s["round_id"]:
+        ctx.row("rounds", s["round_id"])["status"] = "interrupted"
+        s["round_id"] = None
+    s.update(invalidated=None, fix_authorization=None, report_id=None)
+    capture(ctx)
+    start_review(ctx, list(dict.fromkeys(roles + item["roles"])))
+    item["batches"] = list(s["active_batches"])
+    return item
 
 
 def open_extra(ctx, item):
     s, roles = ctx.s, item["roles"]
     design = roles == ["design-reviewer"]
     item["status"] = "active"
+    require("design-auditor" not in roles or s["design_version"], "设计审计需要已登记的设计")
     if s.get("invalidated"):
         require(s["invalidated"]["kind"] == "source" and not design, "工作稿变更需先登记 Change", "INPUT_CHANGED")
-        # 输入变化使整轮证据过期，补审同时覆盖原来要求的所有职责。
-        roles = list(dict.fromkeys(code_roles(ctx) + roles))
-        for bid in s["active_batches"]:
-            ctx.row("batches", bid)["state"] = "stale"
-        for f in ctx.rows("findings"):
-            if f["wave_id"] == s["current_wave_id"] and f["status"] == "open":
-                f["status"] = "stale"
-        if s["current_wave_id"]:
-            ctx.row("waves", s["current_wave_id"])["status"] = "stale"
-        s.update(active_batches=[], invalidated=None, fix_authorization=None)
+        return review_changed_source(ctx, item)
     # 对已经汇合的稳定代码批次补审时，原始结果继续属于同一 wave。
     wid = s["current_wave_id"]
     if (not design and wid and s["phase"] in ("report", "delivery_approval", "fix_approval")
             and ctx.row("waves", wid)["status"] == "settled"):
+        retire_approvals(ctx)
         for ex in ctx.rows("executions"):
             if ex["phase"] == "report":
                 interrupt(ctx, ex, "stale")
-        for i in ctx.rows("interactions"):
-            if i["status"] == "waiting_for_user" and i["kind"] in ("fix_scope_approval", "delivery_approval"):
-                i["status"] = "superseded"
-        s.update(phase="code_review", active_batches=list(ctx.row("waves", wid)["batches"]), fix_authorization=None)
+        for f in ctx.code_findings():
+            if f["status"] == "accepted_for_fix":
+                f["status"] = "open"
+        s.update(phase="code_review", active_batches=[], fix_authorization=None, report_id=None)
+        ctx.row("waves", wid)["status"] = "collecting"
+        for role in roles:
+            batch(ctx, role, wid)
+        item["batches"] = list(s["active_batches"])
+        return item
     if s["active_batches"] and design == (s["phase"] == "design_review"):
         for role in roles:
             if not any(ctx.row("batches", b)["role"] == role and ctx.row("batches", b)["state"] == "collecting" for b in s["active_batches"]):
-                b = batch(ctx, role, s["current_wave_id"])
-                if s["current_wave_id"]:
-                    ctx.row("waves", s["current_wave_id"])["batches"].append(b["batch_id"])
+                batch(ctx, role, s["current_wave_id"])
         item["batches"] = list(s["active_batches"])
     else:
         same_path = s["phase"] in ("design_review", "design_revision", "design_approval") if design else (

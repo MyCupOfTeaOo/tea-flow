@@ -13,6 +13,7 @@ def view(ctx):
         batches.append(dict(batch_id=b["batch_id"], role=b["role"], state=b["state"], recommended=b["recommended_count"],
                             expected=b["expected_count"], claimed=len(active), submitted=len(submitted),
                             discussing=sum(not e.get("discussion_done") for e in submitted) if b["state"] == "discussing" else 0,
+                            failed=sum(e["status"] == "failed" for e in members),
                             completed=sum(e["status"] == "completed" for e in submitted),
                             discussion_cancelled=sum(bool(e.get("discussion_cancelled")) for e in submitted),
                             cancelled=sum(e["status"] in ("cancelled", "skipped", "stopped", "stale") for e in members),
@@ -33,6 +34,9 @@ def view(ctx):
     complete.update(i["phase"] for i in ctx.rows("interactions") if i["kind"] in
                     ("design_approval", "delivery_approval", "fix_scope_approval") and
                     i["status"] == "answered" and i["answer"].get("option_id") == "approve")
+    # 后续审查轮的未执行阶段不能借用前一轮的完成标记。
+    if s["phase"] in phases and s["lifecycle"] in ("active", "paused"):
+        complete.difference_update(phases[phases.index(s["phase"]) + 1:])
     outside = set()
     if s["mode"] == "design":
         outside = {"implementation", "code_review", "report", "fix_approval", "fix"}
@@ -45,8 +49,8 @@ def view(ctx):
                 dependencies=[dict(execution_id=e["execution_id"], messages=e["dependencies"]) for e in ctx.rows("executions")
                               if e["status"] in ACTIVE and e["dependencies"]],
                 remaining_findings=[{k: f[k] for k in ("finding_id", "status", "scope", "title")}
-                                    for f in ctx.rows("findings") if f["wave_id"] and f["status"] not in
-                                    ("withdrawn", "closed_verified", "stale", "duplicate") and
+                                    for f in ctx.code_findings() if f["status"] not in
+                                    ("closed_verified", "reported_only") and
                                     not any(ctx.row("batches", b)["state"] == "collecting" for b in s["active_batches"])],
                 pending=[i for i in ctx.rows("interactions") if i["status"] == "waiting_for_user"],
                 duplicates={i["interaction_id"]: i["duplicate_of"] for i in ctx.rows("interactions") if i["duplicate_of"]},
@@ -96,9 +100,9 @@ def markdown(v):
                   "阶段 · " + " → ".join(f"{key} ({value})" for key, value in v["phases"].items() if value != "outside_scope"),
                   "", "## 审查人数", ""])
     for b in v["batches"]:
-        lines.append(f"- {b['batch_id']} {b['role']} · {b['state']} · 推荐 {b['recommended']} / 要求 {b['expected'] or 1} / "
+        lines.append(f"- {b['batch_id']} {b['role']} · {b['state']} · 推荐 {b['recommended']} / 要求 {b['expected'] if b['expected'] is not None else '未设置（最低有效结果 1）'} / "
                      f"认领 {b['claimed']} / 提交 {b['submitted']} / 讨论中 {b['discussing']} / 完成 {b['completed']} / "
-                     f"取消 {b['cancelled']} / 取消讨论 {b['discussion_cancelled']} / 缺 {b['missing']}")
+                     f"失败 {b['failed']} / 取消 {b['cancelled']} / 取消讨论 {b['discussion_cancelled']} / 缺 {b['missing']}")
     lines.extend(["", "## 参与者", ""])
     for p in v["participants"]:
         identity = " / ".join(str(p[k] or "unknown") for k in
@@ -114,8 +118,15 @@ def markdown(v):
         lines.extend(["", "## 待答问题", ""])
         for i in v["pending"]:
             lines.append(f"- {i['interaction_id']} · {i['created_by']} · {i['scope']} · {i['question']}")
+            if i.get("proposers"):
+                lines.append(f"  合并问题 {i['duplicates']} · 提出者 {i['proposers']} · 阻塞节点 {i['blocked_scopes']} · 上下文 {i['context_refs']}")
+    if v["duplicates"]:
+        lines.append("重复问题关联 " + json.dumps(v["duplicates"], ensure_ascii=False))
     for r in v["stop_requests"]:
-        lines.append(f"- {r['identity']['participant_id']} · {r['prompt']}")
+        person = r["identity"]
+        identity = " / ".join(str(person[k] or "unknown") for k in
+                              ("agent_name", "platform", "model", "reasoning_effort", "account_nickname", "session_title", "session_id"))
+        lines.append(f"- {person['participant_id']} · {identity} · {r['prompt']}")
     for key, label in (("dependencies", "待回复的定向消息"), ("deliveries", "已确认交付"), ("risks", "验证限制"),
                        ("remaining_findings", "剩余问题")):
         if v[key]:

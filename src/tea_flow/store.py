@@ -71,6 +71,8 @@ class Store:
         self.ops = {}
         self.pending = {}
         self.warnings = []
+        self.file_chunks = {}
+        self.appended = {}
         self.previous_files = {}
         self.file_seq = {}
         self.seq = 0
@@ -101,7 +103,13 @@ class Store:
                     if table == "files":
                         for name, entry in values.items():
                             self.previous_files[name] = self.db["files"].get(name)
-                            self.references.add(entry["hash"])
+                            if "chunk" in entry:
+                                digest = entry["chunk"]
+                                self.file_chunks.setdefault(name, []).append(digest)
+                            else:
+                                digest = entry["hash"]
+                                self.file_chunks[name] = [digest]
+                            self.references.add(digest)
                             self.file_seq[name] = event["seq"]
                     self.db[table].update(values)
                 self.seq += 1
@@ -141,16 +149,34 @@ class Store:
         require(sha(data) == digest, f"内容哈希损坏 {digest}", "STORE_CORRUPTED")
         return data
 
+    def file_bytes(self, name):
+        entry = self.db["files"][name]
+        if "chunk" not in entry:
+            return self.blob(entry["hash"])
+        parts = [self.blob(digest) for digest in self.file_chunks.get(name, [])]
+        if name in self.appended:
+            parts.append(self.appended[name])
+        data = b"".join(parts)
+        require(sha(data) == entry["hash"], f"追加文件哈希不符 {name}", "STORE_CORRUPTED")
+        return data
+
     def put(self, name, body, mode="immutable"):
         safe(self.path, name)
         data = body.encode() if isinstance(body, str) else body
         old = self.db["files"].get(name)
         require(not old or mode != "immutable", f"不可覆盖已有产物 {name}", "ARTIFACT_INVALID")
-        if mode == "append" and old:
-            data = self.blob(old["hash"]) + data
-        digest = sha(data)
-        self.pending[digest] = data
-        entry = {"hash": digest, "mode": mode}
+        if mode == "append":
+            # 事件只引用本事务增加的内容。公开文件仍由完整内容哈希校验并原子替换。
+            digest = sha((self.file_bytes(name) if old else b"") + data)
+            chunk = self.appended.get(name, b"") + data
+            self.appended[name] = chunk
+            chunk_hash = sha(chunk)
+            self.pending[chunk_hash] = chunk
+            entry = {"hash": digest, "chunk": chunk_hash, "mode": mode}
+        else:
+            digest = sha(data)
+            self.pending[digest] = data
+            entry = {"hash": digest, "mode": mode}
         if mode == "draft":
             observed = self.db["state"].get("evaluating_drafts", {}).pop(name, None)
             if observed:
@@ -166,6 +192,8 @@ class Store:
         for table in ("interactions", "changes", "conflicts"):
             for key, row in db[table].items():
                 yield f"{table}/{key}.json", row
+        if db.get("requirement_versions"):
+            yield "requirements/versions.json", db["requirement_versions"]
         if db["versions"]:
             yield "design/versions/index.json", db["versions"]
         for wid in db["waves"]:
@@ -181,10 +209,10 @@ class Store:
             projected_seq = None
         for name, entry in self.db["files"].items():
             path = safe(self.path, name)
-            data = self.blob(entry["hash"])
             current = path.read_bytes() if path.exists() else None
-            if current == data:
+            if current is not None and sha(current) == entry["hash"]:
                 continue
+            data = self.file_bytes(name)
             old = self.before["files"].get(name) if latest else self.previous_files.get(name)
             replacing = old != entry if latest else isinstance(projected_seq, int) and projected_seq < self.file_seq[name]
             expected = (entry.get("base_hash") or (old and old["hash"])) if replacing else entry["hash"]

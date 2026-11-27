@@ -11,9 +11,9 @@ PHASE_ROLE = {"requirements": "designer", "design": "designer", "design_revision
               "implementation": "implementer", "report": "reporter", "fix": "fixer"}
 IDENTITY = ("platform", "agent_name", "model", "reasoning_effort", "account_nickname",
             "session_id", "session_title")
-ACTIVE = ("pending", "running", "waiting_for_user", "waiting_for_dependency", "submitted", "stop_requested")
+ACTIVE = ("pending", "running", "waiting_for_user", "waiting_for_dependency", "submitted", "stop_requested", "paused")
 TABLES = ("task state participants claims executions interactions decisions messages batches waves findings "
-          "reports conflicts changes snapshots versions files bindings deliveries rounds extras").split()
+          "reports conflicts changes snapshots versions requirement_versions files bindings deliveries rounds extras").split()
 
 
 class Error(Exception):
@@ -87,7 +87,7 @@ def initial(task, project, data):
     db["state"] = dict(protocol_version=PROTOCOL, task_id=task, revision=0, last_event_seq=0, lifecycle="active",
                        phase="requirements", gate=None, requirements_revision=0, design_version=0, design_sha256=None,
                        approval_id=None, approved_design_version=None, approved_design_sha256=None, snapshot_id=None,
-                       current_wave_id=None, active_batches=[], active_executions=[], pending_interactions=[],
+                       current_wave_id=None, active_batches=[], last_batches=[], active_executions=[], pending_interactions=[],
                        pending_change_id=None, write_owner_execution_id=None, fix_rounds_started=0, fix_rounds_completed=0,
                        max_fix_rounds=config["max_fix_rounds"], report_id=None, fix_authorization=None, mode=mode,
                        stop_action=None, round_id=None, limitations=[], entry_confirmed=mode in ("design", "full"))

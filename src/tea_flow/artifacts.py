@@ -50,7 +50,7 @@ def manifest(task):
                 names.add(item)
     rows = []
     for name in sorted(names):
-        if set(Path(name).parts) & {".git", ".tea-flow"} or any(fnmatch.fnmatchcase(name, x) for x in excludes):
+        if set(Path(name).parts) & {".git", ".tea-flow"} or any(fnmatch.fnmatchcase(name, x + "*" if x.endswith("/") else x) for x in excludes):
             continue
         path = root / relative(name)
         require(path.parent.resolve() == path.parent, "源码路径上级出现符号链接", "INPUT_CHANGED")

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tea-flow"
-version = "1.0.1"
+version = "1.0.2"
 description = "基于共享文件系统的多会话研发协作协议"
 readme = "README.md"
 requires-python = ">=3.10"

@@ -13,7 +13,7 @@ from .store import Store, lock, safe, task_dir
 from .workflow import settle_stop
 
 QUERIES = ("status", "monitor", "next", "message list", "snapshot verify", "operation show")
-CAPTURE = ("begin", "review submit", "review discussion-done", "execution submit", "snapshot capture", "snapshot verify",
+CAPTURE = ("stop ack", "finding add", "finding amend", "begin", "review submit", "review discussion-done", "execution submit", "snapshot capture", "snapshot verify",
            "report submit", "interaction answer", "advance", "resume", "next")
 
 
@@ -171,7 +171,7 @@ def execute(project, task, actor, cmd, data=None, operation_id=None):
             if op in before.ops:
                 return replay(before, task, op, fingerprint, cmd)
             st = before.db["state"]
-            need = (cmd.startswith("snapshot ") or st["phase"] in ("implementation", "code_review", "report", "fix",
+            need = ((st["stop_action"] or {}).get("op") == "reassess_review" or cmd.startswith("snapshot ") or st["phase"] in ("implementation", "code_review", "report", "fix",
                     "fix_approval") or st["phase"] == "delivery_approval" and st["mode"] != "design" or
                     cmd == "interaction answer" and before.db["interactions"].get(d.get("interaction_id"), {}).get("kind")
                     in ("workflow_choice", "reopen_confirmation"))
@@ -218,9 +218,9 @@ def execute(project, task, actor, cmd, data=None, operation_id=None):
         store.project()
         if mismatch:
             s["invalidated"] = mismatch
-        if (s.get("invalidated") and cmd in ("begin", "execution submit", "design submit", "review submit",
+        if (s.get("invalidated") and cmd in ("finding add", "finding amend", "begin", "execution submit", "design submit", "review submit",
                 "review discussion-done", "report submit", "advance") or mismatch and cmd == "interaction answer"
-                and (ctx.row("interactions", d["interaction_id"]).get("action") or {}).get("op") in ("deliver", "fix_scope", "approve_design")):
+                and (ctx.row("interactions", d["interaction_id"]).get("action") or {}).get("op") in ("deliver", "fix_scope", "approve_design", "approve_fix_design")):
             value = {"error": "INPUT_CHANGED", "message": "工作稿或源码已改变，请保留修改，登记 Change 或重新捕获补审。", "input": s["invalidated"]}
         else:
             if cmd == "change request" and s.get("invalidated", {}) and s["invalidated"]["kind"] == "draft":

@@ -17,7 +17,7 @@ python -m pip install "$tea_source"
 tea-flow --help
 ```
 
-用户通过各自平台的原生方式加载所需的 `skills/tea-flow-*/SKILL.md`。保留同级的 `skills/` 和 `references/` 目录结构，使入口内的相对链接可解析。wheel 安装后也可从虚拟环境的 `share/tea-flow/` 获取这两组资源。所有会话需能执行同一版本的 CLI。业务仓库是否忽略 `.tea-flow/` 由操作者自行配置。
+用户通过各自平台的原生方式加载所需的 `skills/tea-flow-*` 目录。每个入口可单独复制，安装 wheel 后可从虚拟环境的 `share/tea-flow/skills/` 取得。入口使用 `tea-flow reference common`、`tea-flow reference roles` 和 `tea-flow reference protocol` 读取随 CLI 发行的参考资料。所有会话需能执行同一版本的 CLI。业务仓库是否忽略 `.tea-flow/` 由操作者自行配置。
 
 ## 试运行
 

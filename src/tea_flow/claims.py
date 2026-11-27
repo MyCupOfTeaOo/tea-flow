@@ -53,13 +53,16 @@ def enroll(ctx, batch, claim):
     if claim.get("after_batch") == batch["batch_id"]:
         return
     if any(ctx.row("executions", eid)["participant_id"] == claim["participant_id"] and
-           ctx.row("executions", eid)["status"] not in ("cancelled", "stale", "skipped", "failed") for eid in batch["members"]):
+           ctx.row("executions", eid)["status"] not in ("cancelled", "stale", "skipped", "failed", "stopped") for eid in batch["members"]):
         return
     if claim["scope"] == "once":
         claim["target"] = batch["batch_id"]
     ex = execution(ctx, claim, batch)
     previous = [ctx.row("executions", eid) for eid in batch["members"]]
     ex["retry_of"] = next((e["execution_id"] for e in reversed(previous) if e["claim_id"] == claim["claim_id"]), None)
+    if ex["retry_of"]:
+        for q in pending_questions(ctx, claim["claim_id"], {ex["retry_of"]}):
+            q["successor_claim_id"] = claim["claim_id"]
     batch["members"].append(ex["execution_id"])
 
 
@@ -102,6 +105,8 @@ def interrupt(ctx, ex, status):
         ex.update(status="stop_requested", stop_result=status)
     else:
         ex.update(status=status, finished_at=now())
+        for fid in ex.get("findings", []):
+            ctx.row("findings", fid)["status"] = "stale"
 
 
 def release(ctx, claim, status="released"):
@@ -120,7 +125,7 @@ def pending_questions(ctx, claim_id, execution_ids):
         primary = ctx.row("interactions", question["duplicate_of"]) if question["duplicate_of"] else question
         if primary["status"] != "waiting_for_user" or question["scope"]["kind"] != "execution":
             continue
-        if question.get("successor_claim_id") == claim_id or execution_ids.intersection(question["scope"]["ids"]):
+        if ctx.inherits_question(claim_id, question) or execution_ids.intersection(question["scope"]["ids"]):
             yield question
 
 
@@ -152,4 +157,17 @@ def replace(ctx, action):
     require("claim_id" in new, "职责风险发生变化，请重新登记接管", "CONFIRMATION_REQUIRED")
     for question in questions:
         question["successor_claim_id"] = new["claim_id"]
+    # 保留原始各方；替补代表被接管方发言，不能继承其已投出的同意。
+    for conflict in ctx.rows("conflicts"):
+        if conflict["status"] not in ("open", "disputed"):
+            continue
+        representatives = conflict.setdefault("representatives", {})
+        for party in conflict["parties"]:
+            if conflict.get("party_claims", {}).get(party) == c["claim_id"]:
+                require(all(representatives.get(other, other) != action["participant"] for other in conflict["parties"]
+                            if other != party), "争议双方须由不同参与者代表，请先裁决或选择其他接管者", "CLAIM_CONFLICT")
+                conflict["party_claims"][party] = new["claim_id"]
+                representatives[party] = action["participant"]
+                for key in ("agreements", "contributions"):
+                    conflict[key] = [p for p in conflict[key] if p != party]
     return new

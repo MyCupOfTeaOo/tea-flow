@@ -1,6 +1,6 @@
 # 实施状态与验证证据
 
-Tea Flow 1.0.1 使用共享文件协议 1。实施基线的 SHA-256 为 `5339a20fdefa02df36ed814c730940a2a4cdb74ac4ef0eda207549294d235141`。[正式规格](tea-flow-implementation-spec.md)
+Tea Flow 1.0.2 使用共享文件协议 1。实施基线的 SHA-256 为 `5339a20fdefa02df36ed814c730940a2a4cdb74ac4ef0eda207549294d235141`。[正式规格](tea-flow-implementation-spec.md)
 
 ## 交付范围
 
@@ -31,14 +31,16 @@ Tea Flow 1.0.1 使用共享文件协议 1。实施基线的 SHA-256 为 `5339a20
 
 ## 自动化结果
 
-**61 passed，82.05 秒，覆盖 T01–T50。** 环境为 Linux x86_64、WSL2、Python 3.14.6、pytest 9.2.0、Git 2.53.0。以下命令以磁盘支持的 ext4 临时目录运行；pytest 夹具为各用例创建临时 HOME 和工作区。[逐项运行输出](automated-results.txt)
+**96 passed，164.69 秒，覆盖 T01–T50，含 35 个评审回归用例。** 环境为 Linux x86_64、WSL2、Python 3.14.6、pytest 9.2.0、Git 2.53.0。以下命令以磁盘支持的 ext4 临时目录运行；pytest 夹具为各用例创建临时 HOME 和工作区。[逐项运行输出](automated-results.txt)
 
 ```bash
 tea_disk_tests=$(mktemp -d /var/tmp/tea-flow-tests-XXXXXXXX)
-TMPDIR="$tea_disk_tests" python -m pytest -v tests/unit tests/integration
+TMPDIR="$tea_disk_tests" python -m pytest -v -p no:cacheprovider tests/unit tests/integration
 ```
 
-T14 在真实子进程的事件提交前后、投影替换前后注入退出。T12 还让独立进程持续解析原子替换中的 JSON。T50 通过独立 CLI 进程跑完整流程，并在临时项目真实执行空库存回归检查。其需求讨论、审查意见与用户决定均使用测试输入。下表的 automated_pass 表示文件和协议断言通过；mock_pass 仅标识模拟会话层面的覆盖。
+T14 在真实子进程的事件提交前后、投影替换前后注入退出。T12 还让独立进程持续解析原子替换中的 JSON。T50 通过独立 CLI 进程跑完整流程，并在临时项目真实执行空库存回归检查。其需求讨论、审查意见与用户决定均使用测试输入。跨阶段回归另覆盖暂停恢复、历史隔离、补批、裁决与复审、目录排除和追加日志重建。[评审回归用例](../tests/integration/test_review_regressions.py)
+
+下表的 automated_pass 表示文件和协议断言通过；mock_pass 仅标识模拟会话层面的覆盖。
 
 | 场景 | 验证内容 | 状态 | 测试文件 |
 |---|---|---|---|
@@ -94,17 +96,17 @@ T14 在真实子进程的事件提交前后、投影替换前后注入退出。T
 | T50 | 完整模拟协作 | automated_pass / mock_pass | [test_delivery.py](../tests/integration/test_delivery.py) |
 
 
-13 个 SKILL.md 通过 frontmatter 和命名校验。wheel 在独立虚拟环境安装后，CLI 可执行，全部 13 个入口及 39 个相对引用链接可解析。README 中的创建、加入、认领、next、monitor 示例和人工验收证据工具均已在临时项目运行。
+13 个 SKILL.md 通过 frontmatter 和命名校验。wheel 在独立虚拟环境安装后，分别单独复制 13 个入口，从每个目录运行 3 条 reference 命令，核验输出与发行资源一致。README 中的创建、加入、认领、next、monitor 示例和人工验收证据工具均已在临时项目运行。
 
 ## 人工验收状态
 
-本次由 Codex CLI 原生会话承担全部七种职责。L01–L12 的逐项结果、测试输入来源、缺陷及复测证据见[真实会话验收记录](live-validation-results.md)。其他平台或需要真人决定的复验可按[人工验收指南](local-validation.md)执行。
+此前的 Codex CLI 原生会话实测覆盖全部七种职责。1.0.2 的评审修复通过自动化回归验证，真实会话尚待复验。L01–L12 的逐项结果、测试输入来源、缺陷及复测证据见[真实会话验收记录](live-validation-results.md)。其他平台或需要真人决定的复验可按[人工验收指南](local-validation.md)执行。
 
 ## 已知限制和待验证事项
 
 - 文件协作适用于同一绝对路径和支持 flock、原子替换的本地 Linux 文件系统。此次运行验证了本机文件系统的多进程与进程中断恢复。断电、网络文件系统和 Windows/WSL 混合原生写入未做验证。
 - 业务快照记录内容清单。外部编辑器在两次检查间改动后恢复原内容、修改与写入者同时编辑的同一行等情况，需结合实际工作区人工判断。不同 Task 共用源码时，由操作者协调。
 - 身份描述、用户回答来源、初审独立性及其他 Skill 的语义判断依赖参与者如实登记。文件工具可以校验引用、授权和阶段，无法认证真人输入或拦截不遵守协议的直接编辑。
-- 本次验证了 Codex CLI 的项目 Skill 发现、原生会话标识、标题修改、上下文压缩后的恢复和显式 resume。真人选择器操作及其他平台的原生行为仍待验证。
+- 历史实测验证了 Codex CLI 的项目 Skill 发现、原生会话标识、标题修改、上下文压缩后的恢复和显式 resume。真人选择器操作及其他平台的原生行为仍待验证。
 - 当前包声明 Python 3.10+，本次实测解释器版本为 3.14.6。Git 子模块等非普通业务文件需明确排除或单独安排范围。大型工作树清单及超长事件历史的吞吐量未做基准测试。
 - 心跳、跨 Task 源码调度与分布式同步不在 v1 范围内。平台加载、账号、模型、全局规范与其他 Skill 配置由用户自行管理。
