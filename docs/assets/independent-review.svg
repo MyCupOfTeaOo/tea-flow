@@ -10,7 +10,7 @@
 <path d="M500 330 V349" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <path d="M500 405 V424" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <path d="M685 451 H715" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<path d="M832 478 V498 H713 V451 H685" stroke="#2D6285" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#blue)"/>
+<path d="M832 478 V498 H700 V377 H685" stroke="#2D6285" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#blue)"/>
 <path d="M500 478 V508" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <path d="M315 451 H275 V535 H315" stroke="#97601C" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gold)"/>
 <path d="M500 562 V582" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>

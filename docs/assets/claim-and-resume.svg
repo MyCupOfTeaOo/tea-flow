@@ -21,7 +21,7 @@
 <text x="505" y="391" font-size="15" font-weight="500" fill="#556674" text-anchor="middle">有冲突</text>
 <path d="M755 425 V448" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <path d="M755 500 V517" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<path d="M930 474 H950 V648 H930" stroke="#97601C" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#gold)"/>
+<path d="M930 474 H950 V668 H930" stroke="#97601C" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#gold)"/>
 <text x="946" y="532" font-size="13" font-weight="500" fill="#97601C" text-anchor="end">否</text>
 <path d="M755 569 V586" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <path d="M580 613 H500 V474 H430" stroke="#246C5A" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#green)"/>
