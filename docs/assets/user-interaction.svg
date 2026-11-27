@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="590" viewBox="0 0 1000 590" role="img" aria-labelledby="title desc"><title id="title">用户交互与阻塞</title><desc id="desc">先检查已有决定；未有决定先登记 Interaction，明确回答后登记共享决定，未答继续等待。</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#8596A2" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#246C5A" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#2D6285" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#97601C" stroke-width="1.5" stroke-linejoin="round"/></marker></defs><g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', sans-serif">
+<rect x="1" y="1" width="998" height="588" rx="19" fill="#F6F8F9" stroke="#D6DEE4" stroke-width="1"/>
+<path d="M500 86 V104" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M315 131 H154 V182" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 158 V182" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 236 V254" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 310 V328" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M685 355 H715" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M832 382 V400 H705 V282 H685" stroke="#97601C" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#gold)"/>
+<path d="M500 382 V410" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 464 V482" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M154 236 V509 H315" stroke="#246C5A" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#green)"/>
+<rect x="315" y="32" width="370" height="54" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="55.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">Agent 发现用户决策问题</text>
+<text x="500" y="76.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">先核对已有问题与决定</text>
+<rect x="315" y="104" width="370" height="54" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="500" y="137" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">已有等价有效决定？</text>
+<rect x="35" y="182" width="238" height="54" rx="10" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1.5"/>
+<text x="154" y="215" font-size="20" font-weight="650" fill="#246C5A" text-anchor="middle">引用共享决定</text>
+<text x="213" y="122" font-size="14" font-weight="500" fill="#246C5A" text-anchor="middle">是</text>
+<rect x="315" y="182" width="370" height="54" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="205.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">登记 Interaction</text>
+<text x="500" y="226.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">记录具体阻塞范围</text>
+<text x="514" y="176" font-size="14" font-weight="500" fill="#556674" text-anchor="start">否</text>
+<rect x="315" y="254" width="370" height="56" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="278.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">原生会话向用户提问</text>
+<text x="500" y="299.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">展示问题、方案与影响</text>
+<rect x="315" y="328" width="370" height="54" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="500" y="361" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">有明确用户回答？</text>
+<rect x="715" y="328" width="240" height="54" rx="10" fill="#EFF2F4" stroke="#D0D9DE" stroke-width="1.5"/>
+<text x="835" y="351.5" font-size="20" font-weight="650" fill="#52616B" text-anchor="middle">保持待答</text>
+<text x="835" y="372.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">超时、取消或沉默</text>
+<text x="700" y="346" font-size="13" font-weight="500" fill="#97601C" text-anchor="middle">否</text>
+<rect x="315" y="410" width="370" height="54" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="433.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">任一参与会话登记回答</text>
+<text x="500" y="454.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">用户原话及选项</text>
+<text x="514" y="402" font-size="14" font-weight="500" fill="#246C5A" text-anchor="start">是</text>
+<rect x="315" y="482" width="370" height="54" rx="10" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1.5"/>
+<text x="500" y="515" font-size="20" font-weight="650" fill="#246C5A" text-anchor="middle">核对决定与依赖，继续执行</text>
+<text x="35" y="557" font-size="15" font-weight="500" fill="#556674" text-anchor="start">未获明确授权的执行继续等待；其他无依赖工作可并行。</text>
+</g></svg>

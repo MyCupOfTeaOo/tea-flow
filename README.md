@@ -23,76 +23,13 @@ Tea Flow 将这些协作问题显式化：
 
 ## 系统架构
 
-```mermaid
-flowchart TB
-    subgraph HOST["Agent 平台：原生会话、模型、用户交互"]
-        direction LR
-        subgraph CODEX["Codex"]
-            CS["Tea Flow Skills"]
-        end
-        subgraph AGY["Antigravity / AGY"]
-            AS["Tea Flow Skills"]
-        end
-    end
-    CS --> CLI
-    AS --> CLI
-    CLI["Tea Flow CLI<br/>短生命周期 · 文件操作 · 加锁 · 状态校验<br/>不调用模型，不管理 Agent 运行"]
-    CLI <--> TASK
-    subgraph TASK["共享 Task 目录 · .tea-flow/任务ID/"]
-        direction TB
-        subgraph ROW1[" "]
-            direction LR
-            STATE["结构化工作流状态"] --- CLAIM["参与者与职责认领"]
-        end
-        subgraph ROW2[" "]
-            direction LR
-            MSG["追加式交流记录"] --- INT["用户交互与阻塞"]
-        end
-        subgraph ROW3[" "]
-            direction LR
-            DESIGN["版本化设计文档"] --- REVIEW["独立审查与报告"]
-        end
-        subgraph ROW4[" "]
-            direction LR
-            DEC["争议与用户决策"] --- LOCK["执行历史与文件锁"]
-        end
-        ROW1 ~~~ ROW2 ~~~ ROW3 ~~~ ROW4
-    end
-```
+![Tea Flow 系统架构](docs/assets/architecture.svg)
 
 图中的四组文件仅表示职责分类，不表示文件之间存在额外的调用关系。Skills 指导 Agent 如何工作，CLI 校验协议与执行资格，共享文件保存实际状态。Agent 的启动、推理、用户交互和恢复由原生平台及操作者负责。
 
 ## 完整研发工作流
 
-```mermaid
-flowchart TD
-    OPEN["创建 Task"] --> REQ["需求分析与设计 · Designer"]
-    REQ --> DR["独立设计查漏 · Design Reviewer × N"]
-    DR --> DD["批次封口 · 联合讨论 · 争议处理"]
-    DD --> REFINE["设计完善 · Designer"]
-    REFINE --> MATERIAL{"实质性修改？"}
-    MATERIAL -->|是| DR
-    MATERIAL -->|否| APPROVE{"用户批准具体设计版本？"}
-    APPROVE -->|修改设计| REFINE
-    APPROVE -->|批准| IMPL["实施与测试 · Implementer"]
-    IMPL --> SNAP["稳定源码快照"]
-    SNAP --> DA["独立设计审计 · Design Auditor × N"]
-    SNAP --> BR["独立缺陷审查 · Bug Reviewer × N"]
-    DA --> DISCUSS["批次封口 · 联合讨论"]
-    BR --> DISCUSS
-    DISCUSS --> REPORT["汇总证据、去重、争议裁决 · Reporter"]
-    REPORT --> GATE{"如何处置报告？"}
-    GATE -->|设计缺陷需变更| CHANGE["登记变更 · 停止受影响执行"]
-    CHANGE --> REQ
-    GATE -->|批准修复范围| LIMIT{"仍有可用修复轮次？"}
-    LIMIT -->|是| FIX["限范围修复与测试 · Fixer"]
-    FIX --> SNAP
-    LIMIT -->|否| WAIT["保持阻塞，等待用户决定"]
-    WAIT -->|调整轮次或明确接受风险| GATE
-    GATE -->|满足交付条件或明确接受限制| DELIVERY{"用户确认交付？"}
-    DELIVERY -->|确认| DONE["Task Completed"]
-    DELIVERY -->|拒绝并重新处置| REPORT
-```
+![完整研发工作流](docs/assets/full-workflow.svg)
 
 这是 full 模式的概念图，并非底层状态机的逐状态映射。每个审查角色可以有多个独立会话；审查人数不足、待答问题、争议未决和审批未完成都会使相应节点等待。默认修复轮次上限为 5，修复后必须重新审查与验证，而不是由修复者自行关闭问题。
 

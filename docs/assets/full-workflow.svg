@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1192" viewBox="0 0 1000 1192" role="img" aria-labelledby="title desc"><title id="title">完整研发工作流</title><desc id="desc">需求设计、并行独立查漏、审批、实施、设计审计及缺陷审查、报告、用户批准修复与交付。</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#8596A2" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#246C5A" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#2D6285" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#97601C" stroke-width="1.5" stroke-linejoin="round"/></marker></defs><g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', sans-serif">
+<rect x="1" y="1" width="998" height="1190" rx="19" fill="#F6F8F9" stroke="#D6DEE4" stroke-width="1"/>
+<rect x="30" y="22" width="940" height="438" rx="15" fill="#FCFDFD" stroke="#D6DEE4" stroke-width="1.3"/>
+<rect x="50" y="42" width="35" height="28" rx="7" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1"/>
+<text x="67.5" y="62" font-size="14" font-weight="700" fill="#246C5A" text-anchor="middle">01</text>
+<text x="96" y="63" font-size="22" font-weight="700" fill="#16232D" text-anchor="start">需求与设计</text>
+<text x="52" y="87" font-size="14" font-weight="400" fill="#556674" text-anchor="start">DESIGN</text>
+<rect x="30" y="475" width="940" height="369" rx="15" fill="#FCFDFD" stroke="#D6DEE4" stroke-width="1.3"/>
+<rect x="50" y="495" width="35" height="28" rx="7" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1"/>
+<text x="67.5" y="515" font-size="14" font-weight="700" fill="#246C5A" text-anchor="middle">02</text>
+<text x="96" y="516" font-size="22" font-weight="700" fill="#16232D" text-anchor="start">实施与审查</text>
+<text x="52" y="540" font-size="14" font-weight="400" fill="#556674" text-anchor="start">IMPLEMENT &amp; REVIEW</text>
+<rect x="30" y="859" width="940" height="278" rx="15" fill="#FCFDFD" stroke="#D6DEE4" stroke-width="1.3"/>
+<rect x="50" y="879" width="35" height="28" rx="7" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1"/>
+<text x="67.5" y="899" font-size="14" font-weight="700" fill="#246C5A" text-anchor="middle">03</text>
+<text x="96" y="900" font-size="22" font-weight="700" fill="#16232D" text-anchor="start">修复与交付</text>
+<text x="52" y="924" font-size="14" font-weight="400" fill="#556674" text-anchor="start">FIX &amp; DELIVER</text>
+<path d="M500 102 V116" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 168 V182" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 246 V260" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 312 V326" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 378 V392" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M674 352 H748 V214 H674" stroke="#2D6285" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#blue)"/>
+<text x="762" y="276" font-size="15" font-weight="500" fill="#2D6285" text-anchor="start">实质变更</text>
+<text x="762" y="295" font-size="15" font-weight="500" fill="#2D6285" text-anchor="start">重新查漏</text>
+<path d="M326 419 H254 V352 H326" stroke="#97601C" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#gold)"/>
+<text x="243" y="391" font-size="15" font-weight="500" fill="#97601C" text-anchor="end">修改设计</text>
+<path d="M500 446 V492" stroke="#246C5A" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#green)"/>
+<text x="515" y="470" font-size="15" font-weight="500" fill="#246C5A" text-anchor="start">批准具体版本</text>
+<path d="M500 546 V563" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 613 V624 H349 V636" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 624 H651 V636" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M349 696 V706 H500 V716" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M651 696 V706 H500" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M500 768 V780" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 832 V872" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 924 V936 H195 V948" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 936 V948" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 936 H805 V948" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M195 1008 V1023" stroke="#246C5A" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#green)"/>
+<path d="M195 1079 V1093" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<path d="M60 1051 H16 V588 H326" stroke="#2D6285" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#blue)"/>
+<path d="M60 978 H46 V1107 H60" stroke="#97601C" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#gold)"/>
+<path d="M500 1008 V1023" stroke="#246C5A" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#green)"/>
+<path d="M635 978 H651 V806 H674" stroke="#97601C" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#gold)"/>
+<path d="M805 1008 V1023" stroke="#97601C" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gold)"/>
+<path d="M940 1051 H984 V142 H674" stroke="#97601C" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#gold)"/>
+<rect x="326" y="50" width="348" height="52" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="72.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">创建 Task</text>
+<text x="500" y="93.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">tea-flow-open</text>
+<rect x="326" y="116" width="348" height="52" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="138.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">需求分析与设计</text>
+<text x="500" y="159.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">Designer</text>
+<rect x="326" y="182" width="348" height="64" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
+<text x="500" y="210.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">独立设计查漏</text>
+<text x="500" y="231.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">Design Reviewer × N</text>
+<rect x="326" y="260" width="348" height="52" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
+<text x="500" y="282.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">批次封口 · 联合讨论</text>
+<text x="500" y="303.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">争议按需提交用户裁决</text>
+<rect x="326" y="326" width="348" height="52" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="348.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">设计完善</text>
+<text x="500" y="369.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">Designer</text>
+<rect x="326" y="392" width="348" height="54" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="500" y="415.5" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">用户批准设计？</text>
+<text x="500" y="436.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">绑定具体版本与哈希</text>
+<rect x="326" y="492" width="348" height="54" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="515.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">代码实施与测试</text>
+<text x="500" y="536.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">Implementer</text>
+<rect x="326" y="563" width="348" height="50" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="594" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">稳定源码快照</text>
+<rect x="225" y="636" width="248" height="60" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
+<text x="349" y="662.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">设计一致性审计</text>
+<text x="349" y="683.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">Design Auditor × N</text>
+<rect x="527" y="636" width="248" height="60" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
+<text x="651" y="662.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">代码缺陷审查</text>
+<text x="651" y="683.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">Bug Reviewer × N</text>
+<rect x="326" y="716" width="348" height="52" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
+<text x="500" y="738.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">批次封口 · 联合讨论</text>
+<text x="500" y="759.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">独立报告保留</text>
+<rect x="326" y="780" width="348" height="52" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="802.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">汇总报告与去重</text>
+<text x="500" y="823.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">Reporter · 争议裁决</text>
+<rect x="326" y="872" width="348" height="52" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="500" y="894.5" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">如何处置报告？</text>
+<text x="500" y="915.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">按问题类型与用户决定</text>
+<rect x="60" y="948" width="270" height="60" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="195" y="974.5" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">批准修复范围</text>
+<text x="195" y="995.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">有剩余修复轮次？</text>
+<rect x="365" y="948" width="270" height="60" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="500" y="974.5" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">用户确认交付</text>
+<text x="500" y="995.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">核对证据与剩余风险</text>
+<rect x="670" y="948" width="270" height="60" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="805" y="974.5" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">发现设计缺陷</text>
+<text x="805" y="995.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">登记变更 · 停止执行</text>
+<rect x="60" y="1023" width="270" height="56" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="195" y="1047.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">限范围修复与测试</text>
+<text x="195" y="1068.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">Fixer · 返回审查</text>
+<rect x="365" y="1023" width="270" height="56" rx="10" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1.5"/>
+<text x="500" y="1047.5" font-size="20" font-weight="650" fill="#246C5A" text-anchor="middle">Task Completed</text>
+<text x="500" y="1068.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">明确确认交付</text>
+<rect x="670" y="1023" width="270" height="56" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="805" y="1047.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">返回设计阶段</text>
+<text x="805" y="1068.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">重新查漏并审批</text>
+<rect x="60" y="1093" width="270" height="28" rx="10" fill="#EFF2F4" stroke="#D0D9DE" stroke-width="1.5"/>
+<text x="195" y="1113" font-size="20" font-weight="650" fill="#52616B" text-anchor="middle"></text>
+<text x="195" y="1112" font-size="15" font-weight="550" fill="#52616B" text-anchor="middle">轮次耗尽：等待用户决定</text>
+<text x="207" y="1019" font-size="13" font-weight="500" fill="#246C5A" text-anchor="start">有</text>
+<text x="53" y="1087" font-size="13" font-weight="500" fill="#97601C" text-anchor="start">无</text>
+<text x="665" y="874" font-size="14" font-weight="500" fill="#97601C" text-anchor="start">拒绝交付</text>
+<text x="36" y="578" font-size="15" font-weight="500" fill="#2D6285" text-anchor="start">修复后重新审查</text>
+<text x="938" y="136" font-size="15" font-weight="500" fill="#97601C" text-anchor="end">设计变更返回</text>
+<text x="690" y="892" font-size="15" font-weight="400" fill="#556674" text-anchor="start">未解决的争议、审批或</text>
+<text x="690" y="912" font-size="15" font-weight="400" fill="#556674" text-anchor="start">缺少审查结果均会阻塞。</text>
+<rect x="78" y="1152" width="16" height="16" rx="4" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1"/>
+<text x="102" y="1165" font-size="15" font-weight="500" fill="#556674" text-anchor="start">独立审查</text>
+<rect x="288" y="1152" width="16" height="16" rx="4" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1"/>
+<text x="312" y="1165" font-size="15" font-weight="500" fill="#556674" text-anchor="start">用户决定</text>
+<rect x="498" y="1152" width="16" height="16" rx="4" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1"/>
+<text x="522" y="1165" font-size="15" font-weight="500" fill="#556674" text-anchor="start">有效完成</text>
+<rect x="708" y="1152" width="16" height="16" rx="4" fill="#EFF2F4" stroke="#D0D9DE" stroke-width="1"/>
+<text x="732" y="1165" font-size="15" font-weight="500" fill="#556674" text-anchor="start">等待 / 阻塞</text>
+</g></svg>

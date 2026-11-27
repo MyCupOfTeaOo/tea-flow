@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="760" viewBox="0 0 1000 760" role="img" aria-labelledby="title desc"><title id="title">职责认领与会话恢复</title><desc id="desc">选择 Task、登记或恢复身份、认领职责，独占冲突时由用户确认接管，等待执行资格并恢复。</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#8596A2" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#246C5A" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#2D6285" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#97601C" stroke-width="1.5" stroke-linejoin="round"/></marker></defs><g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', sans-serif">
+<rect x="1" y="1" width="998" height="758" rx="19" fill="#F6F8F9" stroke="#D6DEE4" stroke-width="1"/>
+<rect x="28" y="22" width="944" height="236" rx="15" fill="#FCFDFD" stroke="#D6DEE4" stroke-width="1.3"/>
+<rect x="48" y="42" width="35" height="28" rx="7" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1"/>
+<text x="65.5" y="62" font-size="14" font-weight="700" fill="#246C5A" text-anchor="middle">01</text>
+<text x="94" y="63" font-size="22" font-weight="700" fill="#16232D" text-anchor="start">身份与任务</text>
+<text x="50" y="87" font-size="14" font-weight="400" fill="#556674" text-anchor="start">IDENTITY</text>
+<rect x="28" y="274" width="944" height="428" rx="15" fill="#FCFDFD" stroke="#D6DEE4" stroke-width="1.3"/>
+<rect x="48" y="294" width="35" height="28" rx="7" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1"/>
+<text x="65.5" y="314" font-size="14" font-weight="700" fill="#246C5A" text-anchor="middle">02</text>
+<text x="94" y="315" font-size="22" font-weight="700" fill="#16232D" text-anchor="start">职责与执行</text>
+<text x="50" y="339" font-size="14" font-weight="400" fill="#556674" text-anchor="start">CLAIM &amp; EXECUTE</text>
+<path d="M500 82 V99" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 151 V164 H225 V178" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 164 H775 V178" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M225 236 V286 H255 V302" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M775 236 V260 H255 V286" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M255 356 V373" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M255 425 V448" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M430 399 H580" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="505" y="391" font-size="15" font-weight="500" fill="#556674" text-anchor="middle">有冲突</text>
+<path d="M755 425 V448" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M755 500 V517" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M930 474 H950 V648 H930" stroke="#97601C" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#gold)"/>
+<text x="946" y="532" font-size="13" font-weight="500" fill="#97601C" text-anchor="end">否</text>
+<path d="M755 569 V586" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M580 613 H500 V474 H430" stroke="#246C5A" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#green)"/>
+<text x="517" y="601" font-size="14" font-weight="500" fill="#246C5A" text-anchor="start">停止回执</text>
+<path d="M255 500 V517" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M255 569 V582 H146 V596" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M255 582 H365 V596" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M146 650 V676 H44 V474 H80" stroke="#2D6285" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#blue)"/>
+<path d="M365 650 V676 H476 V474 H430" stroke="#2D6285" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#blue)"/>
+<text x="258" y="690" font-size="14" font-weight="500" fill="#2D6285" text-anchor="middle">完成提交 / 同会话恢复后重查</text>
+<rect x="330" y="28" width="340" height="54" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="51.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">打开同一业务项目</text>
+<text x="500" y="72.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">选择明确 Task ID</text>
+<rect x="330" y="99" width="340" height="52" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="500" y="131" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">恢复已有参与者？</text>
+<rect x="80" y="178" width="290" height="58" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="225" y="203.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">使用原 participant ID</text>
+<text x="225" y="224.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">恢复原会话</text>
+<text x="225" y="159" font-size="14" font-weight="500" fill="#246C5A" text-anchor="middle">是</text>
+<rect x="630" y="178" width="290" height="58" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="775" y="203.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">登记独立新会话</text>
+<text x="775" y="224.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">获取新的 participant ID</text>
+<text x="775" y="159" font-size="14" font-weight="500" fill="#556674" text-anchor="middle">否</text>
+<rect x="80" y="302" width="350" height="54" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="255" y="325.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">认领或读取已有职责</text>
+<text x="255" y="346.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">once / persistent</text>
+<rect x="80" y="373" width="350" height="52" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="255" y="405" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">存在独占职责冲突？</text>
+<rect x="80" y="448" width="350" height="52" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="255" y="470.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">读取 next</text>
+<text x="255" y="491.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">核对当前执行资格</text>
+<text x="267" y="443" font-size="13" font-weight="500" fill="#556674" text-anchor="start">无冲突</text>
+<rect x="580" y="373" width="350" height="52" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="755" y="395.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">展示原负责人及影响</text>
+<text x="755" y="416.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">保留原始身份与证据</text>
+<rect x="580" y="448" width="350" height="52" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="755" y="480" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">用户确认强制接管？</text>
+<rect x="580" y="517" width="350" height="52" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="755" y="549" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">接管并继承待答问题</text>
+<text x="766" y="512" font-size="13" font-weight="500" fill="#246C5A" text-anchor="start">是</text>
+<rect x="580" y="586" width="350" height="54" rx="10" fill="#EFF2F4" stroke="#D0D9DE" stroke-width="1.5"/>
+<text x="755" y="609.5" font-size="20" font-weight="650" fill="#52616B" text-anchor="middle">等待旧执行实际停止</text>
+<text x="755" y="630.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">确认停止回执</text>
+<rect x="580" y="648" width="350" height="40" rx="10" fill="#EFF2F4" stroke="#D0D9DE" stroke-width="1.5"/>
+<text x="755" y="674" font-size="20" font-weight="650" fill="#52616B" text-anchor="middle">不替换原负责人</text>
+<rect x="80" y="517" width="350" height="52" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="255" y="549" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">具备当前执行资格？</text>
+<rect x="45" y="596" width="202" height="54" rx="10" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1.5"/>
+<text x="146" y="619.5" font-size="20" font-weight="650" fill="#246C5A" text-anchor="middle">执行并提交</text>
+<text x="146" y="640.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">然后重查状态</text>
+<text x="148" y="590" font-size="13" font-weight="500" fill="#246C5A" text-anchor="middle">是</text>
+<rect x="264" y="596" width="202" height="54" rx="10" fill="#EFF2F4" stroke="#D0D9DE" stroke-width="1.5"/>
+<text x="365" y="619.5" font-size="20" font-weight="650" fill="#52616B" text-anchor="middle">等待或结束 Turn</text>
+<text x="365" y="640.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">原会话恢复</text>
+<text x="366" y="590" font-size="13" font-weight="500" fill="#556674" text-anchor="middle">否</text>
+<rect x="78" y="721" width="16" height="16" rx="4" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1"/>
+<text x="102" y="734" font-size="15" font-weight="500" fill="#556674" text-anchor="start">独立审查</text>
+<rect x="288" y="721" width="16" height="16" rx="4" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1"/>
+<text x="312" y="734" font-size="15" font-weight="500" fill="#556674" text-anchor="start">用户决定</text>
+<rect x="498" y="721" width="16" height="16" rx="4" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1"/>
+<text x="522" y="734" font-size="15" font-weight="500" fill="#556674" text-anchor="start">有效完成</text>
+<rect x="708" y="721" width="16" height="16" rx="4" fill="#EFF2F4" stroke="#D0D9DE" stroke-width="1"/>
+<text x="732" y="734" font-size="15" font-weight="500" fill="#556674" text-anchor="start">等待 / 阻塞</text>
+</g></svg>
