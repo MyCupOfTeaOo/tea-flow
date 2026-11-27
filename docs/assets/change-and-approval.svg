@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="582" viewBox="0 0 1000 582" role="img" aria-labelledby="title desc"><title id="title">需求变更与重新审批</title><desc id="desc">登记变更、停止执行、保留工作、修订设计，实质变化重新查漏，批准新版设计后重新取得资格。</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#8596A2" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#246C5A" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#2D6285" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#97601C" stroke-width="1.5" stroke-linejoin="round"/></marker></defs><g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', sans-serif">
+<rect x="1" y="1" width="998" height="580" rx="19" fill="#F6F8F9" stroke="#D6DEE4" stroke-width="1"/>
+<path d="M500 82 V100" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 152 V170" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M685 197 H715" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M832 224 V242 H700 V197 H685" stroke="#97601C" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#gold)"/>
+<path d="M500 224 V242" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 296 V314" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M315 341 H183 V390" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M685 341 H817 V390" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M183 444 V463 H500 V480" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M817 444 V463 H500" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M500 534 V548" stroke="#246C5A" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#green)"/>
+<rect x="315" y="28" width="370" height="54" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="51.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">登记需求或设计变更</text>
+<text x="500" y="72.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">change request</text>
+<rect x="315" y="100" width="370" height="52" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="132" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">列出受影响执行与停止请求</text>
+<rect x="315" y="170" width="370" height="54" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="500" y="203" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">实际停止回执齐全？</text>
+<rect x="715" y="170" width="240" height="54" rx="10" fill="#EFF2F4" stroke="#D0D9DE" stroke-width="1.5"/>
+<text x="835" y="193.5" font-size="20" font-weight="650" fill="#52616B" text-anchor="middle">引导相关会话停止</text>
+<text x="835" y="214.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">等待 stop ack</text>
+<text x="700" y="188" font-size="13" font-weight="500" fill="#97601C" text-anchor="middle">否</text>
+<rect x="315" y="242" width="370" height="54" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="265.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">保留已有工作，修订设计</text>
+<text x="500" y="286.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">Designer</text>
+<text x="514" y="236" font-size="13" font-weight="500" fill="#246C5A" text-anchor="start">是</text>
+<rect x="315" y="314" width="370" height="54" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="500" y="347" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">是否存在实质变化？</text>
+<rect x="45" y="390" width="276" height="54" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
+<text x="183" y="423" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">重新独立查漏与完善</text>
+<text x="183" y="333" font-size="14" font-weight="500" fill="#2D6285" text-anchor="middle">是</text>
+<rect x="679" y="390" width="276" height="54" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="817" y="413.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">登记纯编辑修订</text>
+<text x="817" y="434.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">保留需求版本</text>
+<text x="817" y="333" font-size="14" font-weight="500" fill="#556674" text-anchor="middle">仅编辑</text>
+<rect x="315" y="480" width="370" height="54" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="500" y="503.5" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">新版设计审批</text>
+<text x="500" y="524.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">绑定版本与哈希</text>
+<rect x="315" y="548" width="370" height="26" rx="7" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1"/>
+<text x="500" y="566" font-size="16" font-weight="650" fill="#246C5A" text-anchor="middle">批准后重新取得执行资格</text>
+</g></svg>

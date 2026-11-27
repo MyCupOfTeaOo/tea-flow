@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="686" viewBox="0 0 1000 686" role="img" aria-labelledby="title desc"><title id="title">独立初审、联合讨论与争议裁决</title><desc id="desc">多个 Reviewer 对相同输入独立初审，人数达标并全部提交后封口，联合讨论和争议裁决后汇总。</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#8596A2" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#246C5A" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#2D6285" stroke-width="1.5" stroke-linejoin="round"/></marker><marker id="gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#97601C" stroke-width="1.5" stroke-linejoin="round"/></marker></defs><g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', sans-serif">
+<rect x="1" y="1" width="998" height="684" rx="19" fill="#F6F8F9" stroke="#D6DEE4" stroke-width="1"/>
+<path d="M500 86 V101 H300 V115" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 101 H700 V115" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M300 179 V191 H500 V204" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M700 179 V191 H500" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M315 231 H275" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M152 258 V280 H287 V231 H315" stroke="#2D6285" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#blue)"/>
+<path d="M500 258 V278" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 330 V349" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M500 405 V424" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M685 451 H715" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M832 478 V498 H700 V377 H685" stroke="#2D6285" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#blue)"/>
+<path d="M500 478 V508" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M315 451 H275 V535 H315" stroke="#97601C" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gold)"/>
+<path d="M500 562 V582" stroke="#8596A2" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="315" y="32" width="370" height="54" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="55.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">共同输入</text>
+<text x="500" y="76.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">同一设计版本或源码快照</text>
+<rect x="130" y="115" width="340" height="64" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
+<text x="300" y="143.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">Reviewer A 独立初审</text>
+<text x="300" y="164.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">独立报告 · 不共享初稿</text>
+<rect x="530" y="115" width="340" height="64" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
+<text x="700" y="143.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">Reviewer B 独立初审</text>
+<text x="700" y="164.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">独立报告 · 不共享初稿</text>
+<rect x="315" y="204" width="370" height="54" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="500" y="237" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">有效人数达标且全部提交？</text>
+<rect x="35" y="204" width="240" height="54" rx="10" fill="#EFF2F4" stroke="#D0D9DE" stroke-width="1.5"/>
+<text x="155" y="227.5" font-size="20" font-weight="650" fill="#52616B" text-anchor="middle">等待其余成员</text>
+<text x="155" y="248.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">处理必要依赖</text>
+<text x="292" y="220" font-size="13" font-weight="500" fill="#556674" text-anchor="middle">否</text>
+<rect x="315" y="278" width="370" height="52" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
+<text x="500" y="300.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">批次封口</text>
+<text x="500" y="321.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">保留每份独立初稿</text>
+<text x="514" y="274" font-size="13" font-weight="500" fill="#246C5A" text-anchor="start">是</text>
+<rect x="315" y="349" width="370" height="56" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
+<text x="500" y="373.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">联合讨论 · 补充发现</text>
+<text x="500" y="394.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">允许阅读并比较其他报告</text>
+<rect x="315" y="424" width="370" height="54" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="500" y="457" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">争议是否解决？</text>
+<rect x="715" y="424" width="240" height="54" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
+<text x="835" y="447.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">继续讨论</text>
+<text x="835" y="468.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">未达讨论上限</text>
+<rect x="35" y="424" width="240" height="54" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
+<text x="155" y="447.5" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">交用户裁决</text>
+<text x="155" y="468.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">达上限或要求升级</text>
+<rect x="315" y="508" width="370" height="54" rx="10" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1.5"/>
+<text x="500" y="531.5" font-size="20" font-weight="650" fill="#246C5A" text-anchor="middle">登记讨论完成</text>
+<text x="500" y="552.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">保留争议及决定</text>
+<text x="514" y="500" font-size="14" font-weight="500" fill="#246C5A" text-anchor="start">已解决</text>
+<rect x="315" y="582" width="370" height="56" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
+<text x="500" y="606.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">处置查漏 / 汇总去重</text>
+<text x="500" y="627.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">Designer / Reporter</text>
+<rect x="78" y="651" width="16" height="16" rx="4" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1"/>
+<text x="102" y="664" font-size="15" font-weight="500" fill="#556674" text-anchor="start">独立审查</text>
+<rect x="288" y="651" width="16" height="16" rx="4" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1"/>
+<text x="312" y="664" font-size="15" font-weight="500" fill="#556674" text-anchor="start">用户决定</text>
+<rect x="498" y="651" width="16" height="16" rx="4" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1"/>
+<text x="522" y="664" font-size="15" font-weight="500" fill="#556674" text-anchor="start">有效完成</text>
+<rect x="708" y="651" width="16" height="16" rx="4" fill="#EFF2F4" stroke="#D0D9DE" stroke-width="1"/>
+<text x="732" y="664" font-size="15" font-weight="500" fill="#556674" text-anchor="start">等待 / 阻塞</text>
+</g></svg>
