@@ -1,4 +1,6 @@
-# 使用说明
+# CLI 使用参考
+
+本文面向需要调试协议或手工操作底层 CLI 的开发者。日常使用通过 Agent Skills 完成，安装、快速开始与自然语言调用示例见 [README](../README.md) 和 [Skill 用户指南](skill-guide.md)。
 
 ## 开始一项需求
 
@@ -64,3 +66,23 @@ tf next
 - 审查时改动源码使先前快照失效。用 snapshot verify 核对，review extra 申请重开必要独立批次。对已汇合且输入稳定的 wave 补审时，原批次和完成时间保留，新批次单独讨论后一起进入报告。实施/修复提交发现声明路径以外的变化时，根据错误返回核对 paths 和 manifest_sha256；确认保留外部改动、重新测试后在提交中提供 external_paths、external_assessment、verified_manifest。
 - 要把设计发布至业务 docs 时，由操作者明确目标并核对目标已有内容，复制已批准的 versions/vNNN.md，核对目标 SHA-256 与批准记录一致。Task 内批准版本继续保留。
 - 进程突然退出时使用原 operation ID 查询或安全重试。投影损坏或滞后用 recover。日志中段损坏或缺失内容时保留现场并检查备份。不要用编辑 JSON、降低审查人数或清理工作树来绕过阻塞。
+
+## 独立 CLI 试运行
+
+以下命令在新建的临时 Git 项目创建一个 Task，登记一个演示参与者并认领 Designer。实际会话使用自身可靠的描述信息；不清楚的字段可省略。
+
+```bash
+tea_demo=$(mktemp -d)
+git -C "$tea_demo" init -q
+printf '%s\n' '按品类汇总库存数量。' > "$tea_demo/requirement.txt"
+task_id=$(tea-flow --project "$tea_demo" --json open --title '库存汇总' \
+  --requirements-file "$tea_demo/requirement.txt" | python -c 'import json,sys; print(json.load(sys.stdin)["task_id"])')
+printf '%s\n' '{"identity":{"agent_name":"本地演示"},"new_session_confirmed":true}' |
+  tea-flow --project "$tea_demo" --task "$task_id" --json join --input -
+tea-flow --project "$tea_demo" --task "$task_id" --participant P-000001 claim --role designer --scope persistent
+tea-flow --project "$tea_demo" --task "$task_id" --participant P-000001 next
+tea-flow --project "$tea_demo" --task "$task_id" monitor
+```
+
+参与者 ID 在当前示例的新 Task 内由工具分配。实际操作请使用返回的 ID。Monitor 可在未加入的会话运行。开始修改业务代码之前，必须取得已审批设计对应的实施或修复执行。
+
