@@ -274,3 +274,7 @@ python -m pytest tests/unit tests/integration
 | [实施状态](docs/implementation-status.md) | 实现范围、自动化测试、已知限制。 |
 | [人工验收指南](docs/local-validation.md) | 真实会话测试剧本。 |
 | [真实会话验收记录](docs/live-validation-results.md) | Codex CLI 实测证据、问题及复测结果。 |
+
+## 许可证
+
+Tea Flow 采用 MIT 许可证，完整条款见 [LICENSE](LICENSE)。
