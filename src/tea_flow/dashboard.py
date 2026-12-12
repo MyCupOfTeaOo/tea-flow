@@ -25,6 +25,7 @@ class FlowHistory:
         self.agents = {}
         self.executions = set()
         self.questions = set()
+        self.waits = {}
         self.lifecycle = None
 
     def record(self, event, db):
@@ -59,6 +60,15 @@ class FlowHistory:
             if ex.get("started_at") and eid not in self.agents:
                 self.agents[eid] = fields(db["participants"][ex["participant_id"]], *AGENT_FIELDS)
                 self.starts[ex["phase"]] += 1
+            # 仅按已提交的状态转换标注等待区间，未开工的预留不计时，也不读取定向消息。
+            if ex.get("started_at") and event.get("at"):
+                waits = self.waits.setdefault(eid, [])
+                if waits and not waits[-1].get("end"):
+                    if waits[-1]["status"] == ex["status"]:
+                        continue
+                    waits[-1]["end"] = ex.get("finished_at") or event["at"]
+                if ex["status"] in ("waiting_for_user", "waiting_for_dependency", "stop_requested", "paused"):
+                    waits.append(dict(status=ex["status"], start=event["at"]))
 
 
 def execution_view(ctx, execution_id, detail, history):
@@ -68,7 +78,8 @@ def execution_view(ctx, execution_id, detail, history):
     item["agent"] = history.agents.get(execution_id)
     if detail:
         # 不把执行的原始输出或定向消息带到页面，报告和进度均通过公开消息关联。
-        item.update(fields(ex, "failure", "skip_reason", "write_paths", "paths", "retry_of"))
+        item.update(fields(ex, "failure", "skip_reason", "write_paths", "paths", "retry_of", "claim_id", "wave_id"))
+        item["waits"] = history.waits.get(execution_id, [])
         item["dependency_count"] = len(ex["dependencies"])
         for table in ("requirement_versions", "versions"):
             for v in ctx.rows(table):
@@ -81,28 +92,36 @@ def activity(ctx, messages):
     task = ctx.db["task"]
     yield dict(type="open", timestamp=task["created_at"], participant_id=task.get("created_by"))
     for c in ctx.rows("claims"):
-        yield dict(type="claim", timestamp=c["created_at"], participant_id=c["participant_id"], role=c["role"])
+        yield dict(type="claim", timestamp=c["created_at"], **fields(c, "claim_id", "participant_id", "role"))
     for e in ctx.rows("executions"):
         if e["started_at"]:
             yield dict(type="begin", timestamp=e["started_at"], **fields(e, "execution_id", "participant_id", "role", "phase"))
         if e["status"] == "failed" and e["finished_at"]:
             yield dict(type="failed", timestamp=e["finished_at"], **fields(e, "execution_id", "participant_id", "role", "phase"))
         if e["role"] == "designer" and e["status"] == "completed":
-            yield dict(type="submit", timestamp=e["finished_at"], **fields(e, "participant_id", "role", "phase"))
+            yield dict(type="submit", timestamp=e["finished_at"], **fields(e, "execution_id", "participant_id", "role", "phase"))
     for i in ctx.rows("interactions"):
         yield dict(type="question", timestamp=i["created_at"], participant_id=i["created_by"],
                    **fields(i, "interaction_id", "phase"))
     for d in ctx.rows("decisions"):
-        yield dict(type="answer", participant_id=d["recorded_by"], **fields(d, "timestamp", "interaction_id"))
+        yield dict(type="answer", participant_id=d["recorded_by"], **fields(d, "timestamp", "interaction_id", "decision_id"))
     yield from messages
 
 
-def interactions(ctx):
+def interactions(ctx, detail):
+    answers = {}
+    if detail:
+        for d in ctx.rows("decisions"):
+            answers.setdefault(d["interaction_id"], []).append(
+                fields(d, "decision_id", "answer", "timestamp", "recorded_by", "supersedes", "confirmed_by"))
     for row in ctx.rows("interactions"):
         item = fields(row, "interaction_id", "kind", "question", "status", "phase", "created_by", "created_at",
                       "duplicate_of", "scope", "options", "recommendation", "answer")
         if row.get("decision_id"):
             item["answered_at"] = ctx.row("decisions", row["decision_id"])["timestamp"]
+        if detail:
+            item.update(fields(row, "cancelled_by", "successor_claim_id", "apply_on_resume"))
+            item["decisions"] = answers.get(row["interaction_id"], [])
         yield item
 
 
@@ -184,7 +203,11 @@ def snapshot(root, task_id, detail=False):
 
     messages, reports = [], []
     versions = {r["execution_id"]: r for r in ctx.rows("reports")}
-    for m in visible_messages(ctx):
+    public = list(visible_messages(ctx))
+    visible_reviews = {m["execution_id"] for m in public if m["type"] == "review_result"}
+    findings = [f for f in ctx.rows("findings") if f["source_execution_id"] in visible_reviews] if detail else []
+    visible_ids = {f["finding_id"] for f in findings}
+    for m in public:
         item = fields(m, *AGENT_FIELDS, "message_id", "type", "timestamp", "phase", "role",
                       "execution_id", "batch_id", "review_round")
         ex = ctx.db["executions"].get(m["execution_id"], {})
@@ -196,10 +219,17 @@ def snapshot(root, task_id, detail=False):
             item["body"] = store.blob(m["body_sha256"]).decode()
             if m["type"] in ("implementation_result", "fix_result"):
                 item["tests"] = ex.get("tests", [])
+            # 证据仅挂在可见的消息上。重新进入收集期时，旧的修复结果不能带出隐藏的发现。
+            if m["type"] == "fix_result":
+                item["fixes"] = {key: text for key, text in ex.get("fixes", {}).items() if key in visible_ids}
+            if m["type"] == "review_result":
+                item["verifications"] = [v for v in ex.get("verifications", []) if v["finding_id"] in visible_ids]
+            if m["type"] == "report":
+                item["finding_ids"] = [key for key in report.get("finding_ids", []) if key in visible_ids]
         messages.append(item)
 
     feed = sorted(activity(ctx, messages), key=lambda row: row["timestamp"], reverse=True)
-    questions = list(interactions(ctx))
+    questions = list(interactions(ctx, detail))
     result = dict(**fields(task, "task_id", "title", "created_at"), updated_at=store.updated_at or task["created_at"],
                   **fields(state, "mode", "phase", "lifecycle", "gate", "revision", "entry_confirmed"),
                   phases=view["phases"], people=people, warnings=store.warnings,
@@ -212,11 +242,10 @@ def snapshot(root, task_id, detail=False):
                       reports=reports, activity=feed[:6])
         return result
 
-    visible_reviews = {m["execution_id"] for m in reports if m["type"] == "review_result"}
     result.update(activity=feed, interactions=questions, documents=list(documents(ctx)), scope=task["scope"],
                   visits=history.visits, claim_preview=claim_preview(ctx, view, history),
                   code_review_roles=code_roles(ctx),
-                  findings=[f for f in ctx.rows("findings") if f["source_execution_id"] in visible_reviews],
+                  findings=findings,
                   **fields(view, "batches", "discussion", "implementation", "repairs", "missing_role", "risks"),
                   **fields(state, "design_version", "approval_id", "snapshot_id", "fix_rounds_started",
                            "fix_rounds_completed", "max_fix_rounds", "active_batches", "active_executions", "report_id"))

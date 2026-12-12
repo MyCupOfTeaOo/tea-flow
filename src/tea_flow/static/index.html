@@ -3,17 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tea Flow · Agent 指挥中心</title>
+  <title>Tea Flow · Agent 工作台</title>
   <link rel="icon" href="/logo.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/workspace.css">
   <link rel="stylesheet" href="/flow.css">
+  <script src="/ui.js" defer></script>
+  <script src="/project.js" defer></script>
   <script src="/flow.js" defer></script>
+  <script src="/views.js" defer></script>
+  <script src="/inspector.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
   <header class="top">
     <div class="wrap bar">
       <a class="brand" href="#/"><img src="/logo.svg" width="29" height="29" alt="">Tea Flow</a>
+      <a id="project-name" class="cut" href="#/overview"></a>
       <nav id="navigation" aria-label="项目导航"></nav>
       <div class="tools">
         <span id="sync" role="status">正在读取</span>
@@ -25,6 +31,7 @@
   </header>
   <div class="wrap" id="alerts" role="alert"></div>
   <main class="wrap" id="page"><noscript>请启用 JavaScript 查看项目看板。</noscript></main>
-  <footer class="wrap"><span>Tea Flow</span><span>本机只读 · 每 10 秒刷新 · 成员状态以最后登记为准</span></footer>
+  <footer class="wrap"><span>Tea Flow</span><span id="read-only">本机只读 · 每 10 秒刷新 · 成员状态以最后登记为准</span></footer>
+  <div id="feedback" role="status" hidden></div>
 </body>
 </html>

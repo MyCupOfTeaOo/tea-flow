@@ -1,6 +1,7 @@
 """把隔离的演示项目和看板静态资源打包为一个离线 HTML 文件。"""
 import base64
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -8,7 +9,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 from tea_flow import dashboard
 from tea_flow.demo import demo_project
-from tea_flow.web import STATIC
+from tea_flow.web import ASSETS, STATIC
 
 
 def export():
@@ -23,10 +24,12 @@ def export():
             views["/api/tasks/" + key] = dashboard.snapshot(root, key, detail=True)
 
     data = json.dumps(views, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    # 离线版按入口模板的原有顺序内联服务白名单中的资源。
+    def asset(match):
+        return (STATIC / ASSETS[match[1]][0]).read_text(encoding="utf8")
+
     html = (STATIC / "index.html").read_text(encoding="utf8")
-    for name in ("style", "flow"):
-        css = (STATIC / f"{name}.css").read_text(encoding="utf8")
-        html = html.replace(f'<link rel="stylesheet" href="/{name}.css">', f"<style>{css}</style>")
+    html = re.sub(r'<link rel="stylesheet" href="(/\w+\.css)">', lambda m: f"<style>{asset(m)}</style>", html)
     for name in ("logo", "tea"):
         svg = base64.b64encode((STATIC / f"{name}.svg").read_bytes()).decode("ascii")
         html = html.replace(f"/{name}.svg", "data:image/svg+xml;base64," + svg)
@@ -34,13 +37,13 @@ def export():
     # 仅在这一份离线页面的脚本作用域内，从快照响应原有的只读请求。
     scripts = [f"const views = {data}",
                "const fetch = async url => new Response(JSON.stringify(views[url]), {status: views[url] ? 200 : 404})"]
-    for name in ("flow", "app"):
-        html = html.replace(f'  <script src="/{name}.js" defer></script>\n', "")
-        scripts.append((STATIC / f"{name}.js").read_text(encoding="utf8"))
+
+    def inline(match):
+        scripts.append(asset(match))
+        return ""
+
+    html = re.sub(r'  <script src="(/\w+\.js)" defer></script>\n', inline, html)
     html = html.replace("<body>", "<body data-offline>")
-    html = html.replace("本机只读 · 每 10 秒刷新 · 成员状态以最后登记为准", "离线演示 · 所有成员、任务和测试结果均为模拟数据")
-    html = html.replace('<span id="sync"', '<span class="meta">离线演示</span><span style="display:none" id="sync"')
-    html = html.replace('<button class="icon" id="refresh"', '<button style="display:none" id="refresh"')
     script = ";\n".join(scripts)
     return html.replace("</body>", f'<script type="module">{script}</script>\n</body>')
 

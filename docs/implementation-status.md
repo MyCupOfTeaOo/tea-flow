@@ -31,7 +31,7 @@
 
 ## 自动化结果
 
-[本机看板集成测试](../tests/integration/test_web.py)覆盖端口顺延、静态资源、任务读取、异常隔离、私信和独立初审可见性、报告正文与测试证据。
+[本机看板集成测试](../tests/integration/test_web.py)覆盖端口顺延、静态资源、任务读取、异常隔离、私信和独立初审可见性、报告正文与测试证据。[工作台浏览器测试](../tests/integration/test_workspace.py)使用独立的临时项目和离线 Demo，检查跨视图定位、历史记录、自动刷新、复审可见性和窄屏操作。运行方式见[演示与截图](../demo/README.md#更新演示与截图)。
 
 [审查与主持集成测试](../tests/integration/test_review_hosts.py)覆盖独立人数、主持人接管、争议和代修确认。[多人实施集成测试](../tests/integration/test_parallel_implementation.py)覆盖定稿权限、路径冲突、并发开工和提交、分工修复与统一复审、暂停、变更、接管与重开。协议 4 的真实 Agent 验收仅在用户主动明确要求时进行，见[验收指南](local-validation.md)。
 

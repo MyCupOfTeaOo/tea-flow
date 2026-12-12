@@ -12,10 +12,13 @@ from .model import Error, require
 from .service import result
 
 STATIC = Path(__file__).with_name("static")
-ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-          "/flow.js": ("flow.js", "text/javascript"), "/flow.css": ("flow.css", "text/css"),
-          "/style.css": ("style.css", "text/css"), "/tea.svg": ("tea.svg", "image/svg+xml"),
-          "/logo.svg": ("logo.svg", "image/svg+xml")}
+ASSETS = {
+    "/": ("index.html", "text/html"),
+    **{f"/{name}.js": (f"{name}.js", "text/javascript")
+       for name in ("ui", "project", "flow", "views", "inspector", "app")},
+    **{f"/{name}.css": (f"{name}.css", "text/css") for name in ("style", "workspace", "flow")},
+    "/tea.svg": ("tea.svg", "image/svg+xml"), "/logo.svg": ("logo.svg", "image/svg+xml"),
+}
 
 
 class Handler(BaseHTTPRequestHandler):

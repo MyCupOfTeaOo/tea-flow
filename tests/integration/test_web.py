@@ -63,7 +63,7 @@ def test_web_cli_and_http(tmp_path):
             assert select.select([proc.stdout], [], [], 10)[0]
             port = start + 2
             assert json.loads(proc.stdout.readline())["result"]["url"] == f"http://127.0.0.1:{port}/"
-            for path in ("/", "/app.js", "/style.css", "/flow.js", "/flow.css", "/tea.svg", "/logo.svg"):
+            for path in web.ASSETS:
                 status, headers, body = request(port, path)
                 assert status == 200 and body
                 assert "default-src 'self'" in headers["Content-Security-Policy"]
@@ -115,6 +115,24 @@ def test_web_demo_is_isolated_and_removes_temporary_project(task, monkeypatch, c
     assert main(["web", "--demo"]) == 2
     assert "TMPDIR" in capsys.readouterr().err
     assert len(projects) == 1 and set((task.root / ".tea-flow").iterdir()) == existing
+
+
+def test_offline_demo_contains_current_assets_and_isolated_tasks():
+    demo = Path(__file__).resolve().parents[2] / "demo" / "index.html"
+    html = demo.read_text(encoding="utf8")
+    assert '<body data-offline>' in html and '<script src=' not in html and '<link rel="stylesheet"' not in html
+    for name, mime in web.ASSETS.values():
+        if mime in ("text/css", "text/javascript"):
+            assert (web.STATIC / name).read_text(encoding="utf8") in html, f"请重新导出离线演示，缺少最新的 {name}"
+    snapshots, _ = json.JSONDecoder().raw_decode(html.split("const views = ", 1)[1])
+    summary = snapshots.pop("/api/tasks")
+    assert summary["project"] == "tea-flow（演示）" and not summary["errors"]
+    assert set(snapshots) == {"/api/tasks/" + t["task_id"] for t in summary["tasks"]}
+    for task in snapshots.values():
+        assert all(p["session_id"].startswith("demo-") for p in task["people"])
+        if task["collecting"]:
+            assert not task["findings"]
+            assert not any(m["type"] in ("review_result", "report", "discussion", "disagreement") for m in task["activity"])
 
 
 def test_web_only_retries_address_conflicts(monkeypatch, tmp_path):
@@ -202,6 +220,9 @@ def test_web_tracks_each_execution_and_keeps_private_progress_hidden(task):
     assert view["active_executions"] == [second]
     failed, waiting = view["people"][0]["executions"]
     assert failed["failure"] == "缺少验证样例" and waiting["dependency_count"] == 1
+    assert waiting["claim_id"] == t.claims["designer"]
+    [wait] = waiting["waits"]
+    assert wait == {"status": "waiting_for_dependency", "start": view["updated_at"]}
     assert "核对输入范围" in str(view) and "私有" not in str(view)
     assert any(m["type"] == "failed" and m["execution_id"] == first for m in view["activity"])
 
@@ -211,6 +232,8 @@ def test_web_tracks_each_execution_and_keeps_private_progress_hidden(task):
     after = dashboard.snapshot(t.root, t.task, detail=True)
     submitted = after["people"][0]["executions"][1]
     assert submitted["status"] == "completed" and submitted["dependency_count"] == 0
+    [finished] = submitted["waits"]
+    assert finished["start"] == wait["start"] <= finished["end"] <= submitted["finished_at"]
     assert submitted["document_id"] == after["documents"][1]["id"]
     assert not after["active_executions"] and "私有" not in str(after)
     assert after["phase_entries"]["requirements"] == 1 and after["execution_starts"]["requirements"] == 2
@@ -258,6 +281,8 @@ def test_web_flow_review_after_fix(task):
     assert d["phase_entries"]["code_review"] == 2 and d["execution_starts"]["code_review"] == 2
     assert len(d["visits"][-1]["executions"]) == 2 and d["collecting"]
     assert "空库存的结果" not in str(d)
+    assert "逐项修复记录" not in str(d)
+    assert all("verifications" not in e for p in d["people"] for e in p["executions"])
     t.wave(fixes=[dict(finding_id=ids[0], evidence="空库存复核通过", outcome="resolved")])
     t.report(ids)
     d = dashboard.snapshot(t.root, t.task, detail=True)
@@ -267,6 +292,12 @@ def test_web_flow_review_after_fix(task):
     first, second = [v for v in d["visits"] if v["phase"] == "code_review"]
     assert first["wave_id"] != second["wave_id"] and len(first["batches"]) == len(second["batches"]) == 2
     assert not set(first["executions"]).intersection(second["executions"])
+    fix = next(m for m in d["activity"] if m["type"] == "fix_result")
+    assert fix["fixes"] == {ids[0]: "逐项修复记录"}
+    [verification] = [m for m in d["activity"] if m.get("verifications")]
+    assert verification["wave_id"] == second["wave_id"]
+    assert verification["verifications"] == [dict(finding_id=ids[0], outcome="resolved", evidence="空库存复核通过")]
+    assert all(m["finding_ids"] == ids for m in d["activity"] if m["type"] == "report")
 
 
 def test_web_flow_returns_to_same_execution_after_extra_review(task):
@@ -390,12 +421,17 @@ def test_web_parallel_block_and_future_review_claims(task):
     assert d["gate"] == "awaiting_user" and d["active_executions"] == [api, ui]
     states = {e["execution_id"]: e["status"] for p in d["people"] for e in p["executions"]}
     assert states[api] == "waiting_for_user" and states[ui] == "running"
+    waits = {e["execution_id"]: e["waits"] for p in d["people"] for e in p["executions"]}
+    assert waits[api][0]["status"] == "waiting_for_user" and not waits[ui]
     assert "code_review" not in d["phase_entries"] and "code_review" not in d["execution_starts"]
     t.answer(q["interaction_id"], text="按原单分摊。")
     resumed = dashboard.snapshot(t.root, t.task, detail=True)
     assert all(e["status"] == "running" for p in resumed["people"] for e in p["executions"]
                if e["execution_id"] in (api, ui))
     assert resumed["execution_starts"] == d["execution_starts"]
+    [answered] = [i for i in resumed["interactions"] if i["interaction_id"] == q["interaction_id"]]
+    assert answered["decisions"][0]["answer"]["text"] == "按原单分摊。"
+    assert "user_evidence" not in str(answered)
 
 
 def test_web_waiting_for_implementer_has_no_execution(task):
