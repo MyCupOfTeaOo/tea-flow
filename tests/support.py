@@ -82,10 +82,38 @@ class Task:
     def done(self, ex):
         return self.run("review discussion-done", ex["participant_id"], execution_id=ex["execution_id"], body="已核对证据，讨论完成。")
 
+    def companions(self):
+        """在当前批次补齐独立测试会话，留给用例控制讨论和主持时机。"""
+        view = self.run("monitor")
+        if not view["discussion"]["participant_id"]:
+            self.claim(view["discussion"]["role"])
+            view = self.run("monitor")
+        extra = []
+        for b in view["batches"]:
+            if b["batch_id"] not in view["state"]["active_batches"]:
+                continue
+            for i in range(b["missing"]):
+                name = f"{b['role']}-peer-{i}"
+                if name in self.claims and self.load("claims.json")[self.claims[name]]["status"] == "active":
+                    name += "-" + b["batch_id"]
+                self.claim(b["role"], name, "once", target=b["batch_id"])
+                extra.append(self.review(name))
+        return extra
+
+    def conclude(self):
+        chair = self.run("monitor")["discussion"]
+        return self.run("review conclude", chair["participant_id"], claim_id=chair["claim_id"],
+                        batch_id=chair["batch_id"], body="主持人核对全部审查意见、争议和讨论结论。")
+
+    def finish_reviews(self, *reviews):
+        for ex in (*reviews, *self.companions()):
+            self.done(ex)
+        self.conclude()
+
     def design_gate(self):
         self.design()
         self.claim("design-reviewer")
-        self.done(self.review("design-reviewer"))
+        self.finish_reviews(self.review("design-reviewer"))
         self.run("design submit", self.people["designer"], execution_id=self.begin("designer"), body="同品类数量相加。")
 
     def implement(self, test_status="passed"):
@@ -107,8 +135,7 @@ class Task:
             if role not in self.claims:
                 self.claim(role)
             exs.append(self.review(role, findings, verifications=fixes if role == "bug-reviewer" else []))
-        for ex in exs:
-            self.done(ex)
+        self.finish_reviews(*exs)
         return exs
 
     def report(self, ids=()):
@@ -117,12 +144,17 @@ class Task:
         return self.run("report submit", self.people["reporter"], execution_id=self.begin("reporter"),
                         body="汇总独立审查范围、来源与复核证据。", finding_ids=list(ids))
 
-    def fix(self, ids):
+    def claim_fixer(self, owner="implementer"):
+        if owner in self.people:
+            self.people["fixer"] = self.people[owner]
+        return self.claim("fixer")
+
+    def fix(self, ids, paths=None):
         if "fixer" not in self.claims:
-            self.claim("fixer")
+            self.claim_fixer()
         eid = self.begin("fixer")
         return self.run("execution submit", self.people["fixer"], execution_id=eid, body="修复已批准条目。",
-                        writes_stopped=True, paths=["stock.py"], fixes={fid: "逐项修复记录" for fid in ids},
+                        writes_stopped=True, paths=paths if paths is not None else ["stock.py"], fixes={fid: "逐项修复记录" for fid in ids},
                         tests=[dict(command="样例回归", status="passed", evidence="固定业务证据输入")])
 
 

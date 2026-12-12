@@ -17,7 +17,7 @@ Tea Flow 将这些协作问题显式化：
 - **独立角色与并行审查**：设计、实施、查漏、设计审计和 Bug Review 分工；审查者先独立提交，再共享意见、讨论和去重。
 - **文件即接口**：共享 Task 目录保存状态、版本、身份、消息、证据与用户决定，不依赖某个平台的跨会话通信 API。
 - **用户控制权**：需要决定时先登记问题，再通过原生界面询问；设计、修复范围、交付等关键审批不能由 Agent 代答。
-- **明确写入资格**：同一 Task 内只有获授权的 Implementer 或 Fixer 能写业务源码，设计变更、暂停和接管要求实际停止回执。
+- **明确写入资格**：Designer 在定稿时决定实施人数，多人按互不重叠的路径并行实施。修复范围获批后，优先由对应的原实施者认领 Fixer，按分工修复。设计变更、暂停和接管要求实际停止回执。
 - **可恢复、可追溯**：上下文压缩、会话结束、补审、需求变更和接管不必丢弃历史。
 - **平台与模型解耦**：可以使用同一平台、同一账号、同一模型的多个独立会话，也可组合不同平台或模型。无需额外模型 API Key 或常驻 Tea Flow 服务。
 
@@ -32,6 +32,18 @@ Tea Flow 将这些协作问题显式化：
 ![完整研发工作流](docs/assets/full-workflow.svg)
 
 这是 full 模式的概念图，并非底层状态机的逐状态映射。每个审查角色可以有多个独立会话；审查人数不足、待答问题、争议未决和审批未完成都会使相应节点等待。默认修复轮次上限为 5，修复后必须重新审查与验证，而不是由修复者自行关闭问题。
+
+### Agent 分工与会话复用
+
+**按列看每个环节需要哪些角色，按行看同一角色在哪些环节继续参与。** 图中的七个角色与 [Agent 角色表](#agent-角色)对应。实心标记表示首次参与，空心标记表示可以复用原会话。
+
+![Designer 主持设计查漏讨论并定稿，Design Reviewer 独立查漏。Implementer 按分工实施，获批后优先复用原会话认领 Fixer。Design Auditor 和 Bug Reviewer 负责审查与复审，Reporter 主持讨论并汇总报告。](docs/assets/agent-participation.svg)
+
+- **谁主持讨论？** Designer 主持设计查漏讨论。Reporter 主持代码审查和修复后的复审讨论。各成员确认讨论完成后，主持人记录结论。争议由用户裁决。
+- **需要多少名审查者？** Design Reviewer 至少 2 人。完整代码审查和复审中，Design Auditor 与 Bug Reviewer 各至少 1 人，合计至少 2 名不同的独立审查者。主持人另计。
+- **修复需要另开会话吗？** 通常可以复用原 Implementer 会话。比如接口和页面由不同会话实施，只有页面出错时，用户批准修复范围后，由页面实施者认领 Fixer。跨分工的问题由各自的实施者分别修复，全部完成后统一复审。原实施者无法参与时，经用户确认可换人。
+
+Designer 在定稿时决定实施人数。能够划分互不重叠的路径时，多名 Implementer 可并行实施。无法安全拆分时，由一人实施。所有实施者提交测试证据并停止写入后，审查者才基于同一份快照开展审查。
 
 ## 快速安装
 
@@ -126,30 +138,33 @@ Codex CLI 可通过 `/skills` 检查；AGY CLI 可使用 `/skills`，新增后�
 
 打开业务项目的第一个 Agent 会话，使用 `tea-flow-open`：
 
-> 使用 tea-flow-open 创建一个 full 模式任务。需求：按品类汇总库存，保留合计为零的品类。你负责 Designer；设计查漏需要 2 人，设计审计和 Bug Review 各 1 人，最多修复 5 轮。
+> 使用 tea-flow-open 创建一个 full 模式任务。需求：按品类汇总库存，保留合计为零的品类。你负责 Designer 并主持设计讨论。设计查漏至少 2 人，设计审计和 Bug Review 各至少 1 人，最多修复 5 轮。
 
 Agent 将创建 Task、登记参与者、认领 Designer 并开始需求分析与设计。记下真实 Task ID。
 
 ### 2. 其他会话加入并认领
 
-在**同一个业务目录**新建独立会话，明确加入上一步的 Task ID。下面是一个覆盖全部七种职责、避免自审的角色分配示例；并非必须同时打开八个窗口。
+在**同一个业务目录**打开其他会话，使用 `tea-flow-claim` 加入上一步的 Task ID，按下表认领职责。会话可以分阶段加入。
 
-| 会话 | 调用示例 |
-| --- | --- |
-| A | `tea-flow-open`：负责 Designer（上一步）。 |
-| B | `tea-flow-claim`：加入该 Task，认领 design-reviewer，持续参与。 |
-| C | `tea-flow-claim`：加入该 Task，认领 design-reviewer，持续参与。 |
-| D | `tea-flow-claim`：加入该 Task，认领 implementer，待设计批准后实施。 |
-| E | `tea-flow-claim`：加入该 Task，认领 design-auditor，持续参与。 |
-| F | `tea-flow-claim`：加入该 Task，认领 bug-reviewer，持续参与。 |
-| G | `tea-flow-claim`：加入该 Task，认领 reporter，持续参与。 |
-| H | `tea-flow-claim`：加入该 Task，认领 fixer，待批准修复范围后执行。 |
+| 角色 | 认领参数 `role` | 会话安排 |
+| --- | --- | --- |
+| Designer | `designer` | 使用上一步创建任务的会话，主持设计讨论并定稿。 |
+| Design Reviewer | `design-reviewer` | 至少 2 个独立会话，分别查漏后参与讨论。 |
+| Implementer | `implementer` | 每份实施分工由一个会话认领，待设计批准后实施。 |
+| Design Auditor | `design-auditor` | 至少 1 个独立会话，核对实现与设计的一致性。 |
+| Bug Reviewer | `bug-reviewer` | 另用至少 1 个独立会话检查代码缺陷。 |
+| Reporter | `reporter` | 1 个会话，主持代码审查与复审讨论，汇总报告并核对修复分工。 |
+| Fixer | `fixer` | 修复范围获批后，优先在对应的 Implementer 会话中认领。没有原实施记录时可另行指定。 |
 
-例如，给会话 B 的完整消息：
+给每个 Design Reviewer 会话分别发送以下消息。
 
 > 使用 tea-flow-claim，加入 Task（填写实际 Task ID），认领 design-reviewer，scope=persistent。按 Tea Flow 的规则独立审查设计。
 
-各会话可提前认领，未到执行阶段时等待。`persistent` 表示持续参与后续相关阶段，`once` 表示完成一次工作及其必要讨论后释放。可以在同一平台和模型中完成全部分工。
+设计、实施、审查及报告职责可以提前认领。`persistent` 适合跨轮参与，`once` 的审查者要完成本轮澄清和讨论，主持人提交结论后才释放认领。所有会话可以使用同一平台和模型。
+
+设计定稿前可以先认领一个实施会话。若 Designer 决定多人实施，该会话负责第 1 份分工。用 `tea-flow-monitor` 查看剩余编号和写入路径，按需打开其他会话。例如，给负责第 2 份分工的 Implementer 发送以下消息。
+
+> 使用 tea-flow-claim，加入 Task（填写实际 Task ID），认领 implementer 的第 2 份分工，assignment=2。开工前核对批准的路径，只修改本分工内的文件。
 
 ### 3. 审批、处理问题并查看进度
 
@@ -183,15 +198,15 @@ Tea Flow 不负责自动启动、唤醒或杀死其他 Agent 会话。任务推�
 
 | 职责（role） | 工作 |
 | --- | --- |
-| `designer`（Designer） | 调研需求、产出设计、处置设计查漏并提交审批。 |
+| `designer`（Designer） | 调研需求、产出设计、主持查漏讨论并记录结论，在定稿时决定实施人数和路径分工并提交审批。 |
 | `design-reviewer`（Design Reviewer） | 独立检查设计的遗漏、边界、契约、可实施性和验收条件。 |
-| `implementer`（Implementer） | 按已批准版本实施及测试，提交变更证据。 |
+| `implementer`（Implementer） | 按已批准的设计和分工实施、测试，各自提交变更证据。 |
 | `design-auditor`（Design Auditor） | 核对代码与设计一致性、工程合理性及过度设计。 |
 | `bug-reviewer`（Bug Reviewer） | 独立检查代码运行路径、异常、边界、并发、回归与风险。 |
-| `reporter`（Reporter） | 整理原始证据，合并同根因问题，记录争议并提交报告。 |
-| `fixer`（Fixer） | 仅修复批准的主 Finding，提交测试证据并等待独立复核。 |
+| `reporter`（Reporter） | 主持代码审查及复审讨论，整理证据、去重、记录争议，提交结论、报告和修复分工。 |
+| `fixer`（Fixer） | 优先由原实施者认领，按批准的主 Finding 和分工修复，提交测试证据并等待独立复核。 |
 
-Designer、Implementer、Reporter、Fixer 为独占职责；三类 Reviewer/Auditor 支持多人并行。同一会话可以按授权认领多个职责，但要遵守独立性规则，自审风险需要二次确认。
+Designer 和 Reporter 各由一个会话负责，Implementer 和 Fixer 按分工独占。同一会话可按授权认领多个职责，自审风险需二次确认。自审和独立性不明的结果不计入最低人数。
 
 ## Skills
 
@@ -242,11 +257,11 @@ Task 状态持久化在业务项目下的 `.tea-flow/<task-id>/`。以下为关�
 
 ## 兼容性与验证状态
 
-当前实现：Tea Flow 1.0.2，文件协议 1。
+新 Task 使用文件协议 4。CLI 可以读取协议 1 至 3 的任务，已有批次保留原下限，新建审查批次时升级为协议 4。已明确设置的更高人数要求继续有效。请先统一更新所有参与会话的 CLI 和 Skills。
 
 | 环境 | 状态 |
 | --- | --- |
-| Linux / WSL2 本地文件系统 | 多进程自动化验证；仓库记录 96 项测试通过。 |
+| Linux / WSL2 本地文件系统 | 多进程自动化验证覆盖并行认领、分工写入与统一审查，详见[多人实施测试](tests/integration/test_parallel_implementation.py)。 |
 | Codex CLI 多独立会话 | 1.0.0 曾在 WSL2 使用 9 个真实原生会话覆盖七种职责；审批使用隔离测试夹具或保持待答，1.0.2 修复已自动化回归，真实会话尚待复验。 |
 | Antigravity（AGY）及其他平台 | 使用通用 Agent Skills 的设计兼容；真实原生交互尚未验收。 |
 | Windows 原生、Windows/WSL 混合写入、网络文件系统 | 未验证。 |
@@ -256,7 +271,9 @@ Task 状态持久化在业务项目下的 `.tea-flow/<task-id>/`。以下为关�
 
 ## 开发、测试与文档
 
-开发者可在独立虚拟环境中执行：
+默认使用本地自动化测试，多进程协作用模拟参与者验证。**只有用户主动、明确要求时，才执行可能消耗模型额度的[真实 Agent 验收](docs/local-validation.md)。** 常规测试和完整回归均不包含真实 Agent 调用。
+
+在独立虚拟环境中运行本地测试。
 
 ```bash
 python3 -m venv .venv

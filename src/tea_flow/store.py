@@ -9,6 +9,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from . import PROTOCOL
 from .model import Error, TABLES, encoded, now, require, sha
 
 
@@ -138,7 +139,7 @@ class Store:
     @staticmethod
     def check_version(meta):
         if isinstance(meta, dict) and "protocol_version" in meta:
-            require(meta["protocol_version"] == 1, "不支持的协议版本", "UNSUPPORTED_PROTOCOL")
+            require(meta["protocol_version"] in (1, 2, 3, PROTOCOL), "不支持的协议版本", "UNSUPPORTED_PROTOCOL")
 
     def blob(self, digest):
         if digest in self.pending:

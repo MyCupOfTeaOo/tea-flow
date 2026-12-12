@@ -31,8 +31,7 @@ def test_T25(task):
     for n in "AB":
         t.claim("design-reviewer", n)
     exs = [t.review(n, [finding()]) for n in "AB"]
-    for ex in exs:
-        t.done(ex)
+    t.finish_reviews(*exs)
     eid = t.begin("designer")
     args = dict(execution_id=eid, body="对空品类也记录零库存。", change_type="material", reason="新增业务约束")
     with pytest.raises(Error):
@@ -53,16 +52,23 @@ def test_T26(direct):
     assert t.run("monitor")["batches"][0]["missing"] == 2
     with pytest.raises(Error):
         t.done(ex)
+    with pytest.raises(Error, match="至少"):
+        t.run("review configure", t.people["operator"], batch_id=b, value=0)
     t.answer(t.run("review configure", t.people["operator"], batch_id=b, value=1)["interaction_id"])
+    assert t.s["gate"] == "awaiting_host"
+    t.claim("reporter")
     t.done(ex)
+    assert t.s["gate"] == "awaiting_conclusion"
+    t.conclude()
     assert t.s["phase"] == "report"
 
 
 def test_T27(direct):
     t = direct
+    t.claim("reporter")
     a = t.claim("bug-reviewer", "A")
     b = t.join("B")
-    eid = t.begin("A")
+    eid = t.begin("A", independence="independent", independence_basis="独立测试会话")
     ret = parallel(t, [(a, "review submit", dict(execution_id=eid, body="独立 A")),
                        (b, "claim", dict(role="bug-reviewer", scope="once"))])
     assert all(isinstance(r, dict) for r in ret)
@@ -84,11 +90,14 @@ def test_T28(task):
     t.done(bug)
     assert t.s["phase"] == "code_review"
     t.done(audit)
+    assert t.s["gate"] == "awaiting_conclusion"
+    t.conclude()
     assert t.s["phase"] == "report"
 
 
 def test_T29(direct):
     t = direct
+    t.claim("reporter")
     for name in "AB":
         t.claim("bug-reviewer", name)
     a = t.review("A")
@@ -110,7 +119,7 @@ def test_T30(direct):
     with pytest.raises(Error):
         t.done(a)
     t.answer(q["interaction_id"], option="ok")
-    t.done(a)
+    t.finish_reviews(a)
     assert t.load("claims.json")[a["claim_id"]]["status"] == "released"
     t.claim("bug-reviewer", "B", "once")
     assert t.run("next", t.people["B"])["kind"] == "waiting"
@@ -126,13 +135,13 @@ def test_T31(direct):
     assert t.run("monitor")["batches"][0]["expected"] == 2
     t.claim("bug-reviewer", "C")
     c = t.review("C")
-    t.done(e)
-    t.done(c)
+    t.finish_reviews(e, c)
     assert t.load("executions.json")[old]["status"] == "skipped" and t.s["phase"] == "report"
 
 
 def test_T32(direct):
     t = direct
+    t.claim("reporter")
     a, b = [t.claim("bug-reviewer", n) for n in "AB"]
     x, y = t.review("A"), t.review("B")
     mids = [t.run("message append", p, type="disagreement", body=note)["message_id"] for p, note in [(a,"应当返回零"),(b,"应保留空值")]]
@@ -146,8 +155,7 @@ def test_T32(direct):
         t.done(x)
     t.run("interaction answer", b, interaction_id=c["interaction_id"], source="explicit_user_response",
           user_evidence="按零处理", answer={"text":"按零处理"})
-    t.done(x)
-    t.done(y)
+    t.finish_reviews(x, y)
     assert t.load(f"conflicts/{c['conflict_id']}.json")["status"] == "resolved" and t.s["phase"] == "report"
 
 
@@ -254,7 +262,7 @@ def test_T37_external_during_fix(task):
     t = task
     ids, _ = duplicate_report(t)
     t.answer(finding_ids=ids)
-    p = t.claim("fixer")
+    p = t.claim_fixer()
     eid = t.begin("fixer")
     (t.root / "user.txt").write_text("人工补充")
     payload = dict(execution_id=eid, body="汇总修复记录", writes_stopped=True, paths=[], fixes={ids[0]:"修复证据"},
@@ -275,7 +283,7 @@ def test_T42_preserves_original_phase(task):
     original = t.begin("designer")
     t.answer(t.run("review extra", actor, roles=["bug-reviewer"], reason="先检查已有汇总实现")["interaction_id"])
     t.claim("bug-reviewer")
-    t.done(t.review("bug-reviewer"))
+    t.finish_reviews(t.review("bug-reviewer"))
     t.report()
     assert t.s["phase"] == "design" and t.begin("designer") == original
     assert t.s["lifecycle"] == "active"

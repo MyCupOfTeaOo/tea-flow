@@ -34,7 +34,7 @@ def test_T01(tmp_path):
     assert a["task_id"] != b["task_id"] and a["revision"] == 1
     path = Path(a["result"]["directory"])
     event = json.loads((path / "events.jsonl").read_text())
-    assert event["changes"]["task"]["protocol_version"] == 1
+    assert event["changes"]["task"]["protocol_version"] == 4
     with pytest.raises(Error):
         execute(root, None, None, "open", dict(args, title="覆盖"), "fixed")
     assert json.loads((path / "task.json").read_text())["title"] == "非 Git"

@@ -6,10 +6,10 @@
 
 所有参与者打开同一真实工作区。用 `tea-flow list` 查看本项目 Task。新需求由新会话 `open`，同一需求的后续修复或补审沿用原 Task。列表不按模糊标题选择。全局参数放在命令前，正文通过 `--file`、结构化对象通过 `--input` 或 stdin 传入。
 
-创建时可把以下 JSON 保存到项目外的文件后运行 `tea-flow --json open --input 文件路径`。expected count 按职责分别计算，表示最低有效结果数。推荐值为 3，每种必需职责的最低有效结果为 1。
+创建时可把以下 JSON 保存到项目外的文件后运行 `tea-flow --json open --input 文件路径`。设计查漏至少 2 人，设计审计和 Bug Review 各至少 1 人。完整代码审查与复审需要至少 2 名不同的独立审查者，主持人另计。每类推荐 3 人，可用 `review_expected_counts` 提高下限。
 
 ```json
-{"title":"库存汇总","requirements":"按品类汇总，空库存显示零。","mode":"full","scope":["stock.py"],"review_expected_counts":{"design-reviewer":2,"bug-reviewer":2},"max_fix_rounds":5}
+{"title":"库存汇总","requirements":"按品类汇总，空库存显示零。","mode":"full","scope":["stock.py"],"review_expected_counts":{"design-reviewer":2,"design-auditor":1,"bug-reviewer":1},"max_fix_rounds":5}
 ```
 
 | 入口 | 后续工作 |
@@ -43,12 +43,49 @@ tf next
 ## 一个完整阶段流转
 
 1. Designer 在 requirements 节点 begin，先调查现状，必要时登记问题。用 `execution submit --execution-id ID --file 需求稿` 提交。下一次 begin 后用 `design submit` 提交完整设计。批准指向具体版本及 SHA-256。
-2. Reviewer 以各自的 claim 开始，明确独立时传 `--independence independent --independence-basis 依据`。已接触他人结论可传 `--independence unknown` 并写明经过；检测到自审时记录 self_review。每位 Reviewer 独立提交 Markdown 和 findings。所有有效人数达到要求并全部提交后，可读其它报告，进入联合讨论。讨论时可用 `finding add` 补充新发现、用 `finding amend` 修订本人发现的分类、严重度或证据。参与者重新核对后逐一 `review discussion-done`。设计期的 Designer 或 Reporter 可合并重复项。Designer 完善时用 dispositions 对应全部有效来源的 Finding ID，明确 accepted 等处置及理由。改动时提供 change_type 和 reason。实质变化重新查漏。
-3. 在设计审批 Interaction 明确批准对象。Implementer begin 得到唯一写入许可和起始清单；重要修改和测试前后查 next。完成后提交实施说明、修改路径、测试命令/实际结果、停止声明。失败与未执行的测试记录原因，留在交付限制中。
+2. Reviewer 以各自的 claim 开始，明确独立时传 `--independence independent --independence-basis 依据`。已接触他人结论可传 `--independence unknown` 并写明经过；检测到自审时记录 self_review。每位 Reviewer 独立提交 Markdown 和 findings。所有有效人数达到要求并全部提交后，可读其它报告，进入联合讨论。讨论时可用 `finding add` 补充新发现、用 `finding amend` 修订本人发现的分类、严重度或证据。参与者重新核对后逐一 `review discussion-done`，Designer 主持并提交 `review conclude`。设计期的 Designer 或 Reporter 可合并重复项。Designer 完善时用 dispositions 对应全部有效来源的 Finding ID，明确 accepted 等处置及理由。改动时提供 change_type 和 reason。实质变化重新查漏。
+3. 最终完善设计的 Designer 决定实施人数和各份可写路径。设计审批通过后，Implementer 分别 begin 并核对写入许可与起始清单。重要修改和测试前后查 next。各自提交实施说明、修改路径、测试命令/实际结果、停止声明。全部完成后统一审查。失败与未执行的测试记录原因，留在交付限制中。
 4. Design Auditor 检查设计一致性和工程合理性，Bug Reviewer 检查运行路径。各人在独立文件提交，到整轮封口才讨论。同一平台模型的多个会话可独立认领。若源码漂移，核实用户修改，申请在新快照补审。
-5. Reporter 在所有必要审查和讨论汇合后整理证据。相同缺陷用 finding merge 保留主 ID 和全部来源。争议使用 conflict open/update，达到讨论上限或任何一方明确要求升级时提交全部相关交流，让用户裁决。Reporter 可登记两位实际争议方。裁决回答用 `finding_outcomes` 按 ID 指定 upheld、dismissed、resolved 或 unresolved。dismissed 退出修复候选，resolved 还需要本轮复核通过的证据。提高讨论上限后，因原上限升级的争议可继续。将全部有效主 ID 交 report submit。
-6. 报告区分必处置项、可选扩大的 exposed_existing 和仅列报的 unrelated_existing。design_gap 需要登记设计 Change，或由用户明确接受延期风险。用户批准明确的 finding_ids，逐项说明主动延期的风险。Fixer begin 后只修改该范围，逐项记录 fixes 及测试。每轮复审对原主 ID 提交 verifications。缺少独立复核证据时不关闭。新证据重现已修复主项且与通过结论相反时，Reporter 必须先登记争议并取得用户裁决。原授权范围内尚未解决的子集可继续修复；新增项、设计变化或范围扩大需重新决定。
+5. Reporter 在全部独立报告封口后主持联合讨论，提交 `review conclude` 后整理证据。相同缺陷用 finding merge 保留主 ID 和全部来源。争议使用 conflict open/update，达到讨论上限或任何一方明确要求升级时提交全部相关交流，让用户裁决。Reporter 可登记两位实际争议方。裁决回答用 `finding_outcomes` 按 ID 指定 upheld、dismissed、resolved 或 unresolved。dismissed 退出修复候选，resolved 还需要本轮复核通过的证据。提高讨论上限后，因原上限升级的争议可继续。将全部有效主 ID 交 report submit。
+6. 报告区分必处置项、可选扩大的 exposed_existing 和仅列报的 unrelated_existing。design_gap 需要登记设计 Change，或由用户明确接受延期风险。用户批准明确的 finding_ids，逐项说明主动延期的风险。原实施者优先认领 fixer，begin 后只修改获批范围，逐项记录 fixes 及测试。每轮复审对原主 ID 提交 verifications。缺少独立复核证据时不关闭。新证据重现已修复主项且与通过结论相反时，Reporter 必须先登记争议并取得用户裁决。原授权范围内尚未解决的子集可继续修复；新增项、设计变化或范围扩大需重新决定。
 7. 用户核对最终设计、快照、报告、测试、取消/缺失项与剩余风险，明确回答 delivery_approval。存在已披露限制的交付登记 accepted_with_limitations。若拒绝交付，可在 report 用 `finding update --status open` 提议重开延期项，用户确认后再出报告。仅要终止工作使用 close。重开指定同一需求的目标及要恢复的持续认领；历史交付和累计修复轮数可查。
+
+### 主持联合讨论
+
+设计查漏时主持人认领 `designer`，代码审查和复审时认领 `reporter`。各人确认讨论完成、分歧得到处置后，主持人检查 `tf next`。当 `discussion.can_conclude` 为 true 时，使用该对象返回的两个 ID。以下 ID 和文件名需替换为实际值。
+
+```bash
+tf review conclude --claim-id CL-000001 --batch-id B-000001 --file 讨论结论.md
+tf next
+```
+
+一个结论覆盖当前全部活动批次。主持人记录共识、分歧、证据及用户裁决。成员未完成、争议未决或持有人已更换时无法提交。仅执行 `review discussion-done` 不会自动进入设计完善或报告阶段。
+
+### 多人实施示例
+
+需要拆分时，Designer 在最终一轮查漏处置完成后，用 `tf design submit --input 文件路径` 提交如下结构。示例假定正文与候选设计一致、无待处置发现，任务范围包含列出的目录。实际使用时替换执行 ID、正文和分工。单人实施省略 `implementation_plan`。
+
+```json
+{
+  "execution_id": "EXEC-000005",
+  "body": "按品类汇总库存。接口与页面按照已确定的返回结构分别实现和验证。",
+  "dispositions": {},
+  "implementation_plan": [
+    {"name": "库存接口", "paths": ["api/stock", "tests/api"]},
+    {"name": "库存页面", "paths": ["web/stock", "tests/web"]}
+  ]
+}
+```
+
+用 `tf monitor` 查看分工。在两个不同会话分别执行 `tf claim --role implementer --scope persistent --assignment 1` 和 `tf claim --role implementer --scope persistent --assignment 2`。已提前认领的会话占第 1 份。批准设计后，各自运行 `tf next` 和 `tf begin --claim-id 本人的认领ID`，按返回的 `write_paths` 开工。多人同时修改时，避免会改动其他分工路径的全仓格式化或生成命令。
+
+每人用 `tf execution submit --input 文件路径` 提交本人的变更与测试记录。提交一份后，可用 `tf monitor` 查看尚缺的分工。已完成的分工不得继续编辑。补充或调整写入范围时，先登记变更，等待停止并由 Designer 重新定稿。详见[多人实施协议](protocol.md#多人实施)。
+
+### 原实施者按需修复
+
+Reporter 汇总主问题与合并来源，按结构化 `evidence[].path` 核对原实施编号。证据不足时在 `report submit` 的 JSON 中补充 `"fix_assignments":{"F-000001":[2],"F-000002":[1,2]}`。第一个问题只涉及页面，第二个需要接口和页面一起处理。用户批准具体主项后，查看 `tf next` 的 `repairs`。
+
+原页面实施会话执行 `tf claim --role fixer --scope once --assignment 2`，再以返回的认领 ID 执行 `tf begin`。只修改本人路径，对分配给自己的每个主项提交证据。涉及接口时由原接口会话分别处理。全部修复提交后统一复审。单人实施可省略编号。非原实施者代修需用户确认，已有负责人时按接管流程办理。
 
 ## 用户交互与定向澄清
 

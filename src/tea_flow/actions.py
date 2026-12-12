@@ -1,4 +1,4 @@
-from . import claims, interactions, reviews, workflow
+from . import claims, implementation, interactions, reviews, workflow
 from .artifacts import capture
 from .model import ACTIVE, PHASE_ROLE, ROLES, enum, inputs, needed, now, require
 
@@ -98,6 +98,7 @@ def dispatch(ctx, cmd, d):
     s = ctx.s
     routes = {"join": claims.identity, "claim": claims.claim_role, "force-claim": claims.force,
               "begin": workflow.begin, "execution submit": workflow.submit, "review submit": reviews.submit,
+              "review conclude": reviews.conclude,
               "review discussion-done": reviews.discussion, "finding add": reviews.supplement, "finding amend": reviews.amend,
               "finding merge": reviews.merge, "finding update": finding_update,
               "report submit": workflow.report, "design submit": workflow.design_submit, "message append": messages,
@@ -107,9 +108,9 @@ def dispatch(ctx, cmd, d):
         return routes[cmd](ctx, d)
     if cmd == "execution fail":
         ex = ctx.execution(d)
-        require(ex["execution_id"] != s["write_owner_execution_id"] or d.get("writes_stopped") is True, "写入停止后才可登记失败")
-        if s["write_owner_execution_id"] == ex["execution_id"]:
-            s["write_owner_execution_id"] = None
+        if ex["execution_id"] in implementation.owners(s):
+            require(d.get("writes_stopped") is True, "写入停止后才可登记失败")
+            implementation.release_write(s, ex)
         ex.update(status="failed", failure=needed(d, "reason"), finished_at=now())
         if ex["batch_id"]:
             claims.enroll(ctx, ctx.row("batches", ex["batch_id"]), ctx.row("claims", ex["claim_id"]))
@@ -152,6 +153,8 @@ def dispatch(ctx, cmd, d):
             workflow.cancel_fix_design(ctx)
         elif op in ("deliver", "fix_scope", "approve_design"):
             s["phase"] = "design_revision" if s["phase"] == "design_approval" or s["mode"] == "design" else "report"
+            if s["phase"] == "design_revision":
+                s["implementation"] = None
         return i
     if cmd.startswith("conflict "):
         return interactions.conflict(ctx, d, cmd == "conflict open")
@@ -225,13 +228,16 @@ def dispatch(ctx, cmd, d):
     if cmd in ("config set", "review configure"):
         a = dict(op="config", key="expected_count" if cmd == "review configure" else needed(d, "key"),
                  value=d["value"], role=d.get("role"), batch_id=d.get("batch_id"))
+        if a["key"] == "expected_count":
+            interactions.validate_review_count(ctx, a)
         return ctx.confirm("configuration_change", "请确认配置变更及对现有审查或轮数的影响。", a)
     if cmd == "review extra":
         require(s["lifecycle"] == "active", "需先重开或恢复", "BLOCKED")
         return ctx.confirm("workflow_choice", "请确认追加独立审查的范围和职责。", dict(op="extra", roles=d["roles"], reason=needed(d, "reason")))
     if cmd == "snapshot capture":
         ctx.active()
-        require(not s["active_executions"] and not s["write_owner_execution_id"] and not s["active_batches"] and s["phase"] not in
+        require(not s["active_executions"] and not implementation.owners(s) and not s["active_batches"] and
+                not (s["phase"] == "implementation" and s.get("implementation")) and s["phase"] not in
                 ("report", "delivery_approval", "fix_approval", "fix"), "当前输入已绑定，需通过补审重新捕获", "BLOCKED")
         return {"snapshot_id": capture(ctx)}
     if cmd in ("skill bind", "skill reject"):

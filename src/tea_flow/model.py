@@ -4,7 +4,9 @@ from datetime import datetime, timezone
 
 from . import PROTOCOL
 
-REVIEWERS = ("design-reviewer", "design-auditor", "bug-reviewer")
+REVIEW_MINIMUM = {"design-reviewer": 2, "design-auditor": 1, "bug-reviewer": 1}
+REVIEWERS = tuple(REVIEW_MINIMUM)
+REVIEW_HOSTS = {"design_review": "designer", "code_review": "reporter"}
 WRITERS = ("implementer", "fixer")
 ROLES = ("designer", *REVIEWERS, *WRITERS, "reporter")
 PHASE_ROLE = {"requirements": "designer", "design": "designer", "design_revision": "designer",
@@ -64,6 +66,18 @@ def inputs(db):
     return {k: db["state"].get(k) for k in ("requirements_revision", "design_version", "design_sha256", "snapshot_id")}
 
 
+def check_review_count(role, value, batch_minimum=0):
+    enum(role, REVIEWERS)
+    minimum = max(REVIEW_MINIMUM[role], batch_minimum)
+    require(type(value) is int and value >= minimum, f"{role} 至少需要 {minimum} 名独立审查者")
+
+
+def upgrade_protocol(db):
+    # 只更新任务级默认值，已创建批次保留原来的人数下限和主持规则。
+    db["task"]["protocol_version"] = db["state"]["protocol_version"] = PROTOCOL
+    db["task"]["config"]["review_min_completed"] = REVIEW_MINIMUM.copy()
+
+
 def initial(task, project, data):
     db = {name: {} for name in TABLES}
     mode = enum(data.get("mode", "full"), ("full", "design", "implement", "review", "bug-review"))
@@ -74,9 +88,10 @@ def initial(task, project, data):
         for path in paths:
             relative(path)
     counts = data.get("review_expected_counts", {})
-    require(isinstance(counts, dict) and all(k in REVIEWERS and type(v) is int and v > 0 for k, v in counts.items()),
-            "审查人数必须按审查职责指定正整数")
-    config = dict(review_recommended_count=3, review_min_completed=1, review_expected_counts=counts,
+    require(isinstance(counts, dict), "审查人数须按职责指定")
+    for role, value in counts.items():
+        check_review_count(role, value)
+    config = dict(review_recommended_count=3, review_min_completed=REVIEW_MINIMUM, review_expected_counts=counts,
                   max_fix_rounds=data.get("max_fix_rounds", 5), max_discussion_rounds=data.get("max_discussion_rounds", 3),
                   wait_strategy="agent_managed", heartbeat_enabled=False)
     for key in ("max_fix_rounds", "max_discussion_rounds"):

@@ -1,6 +1,6 @@
 # 实施状态与验证证据
 
-Tea Flow 1.0.2 使用共享文件协议 1。实施基线的 SHA-256 为 `5339a20fdefa02df36ed814c730940a2a4cdb74ac4ef0eda207549294d235141`。[正式规格](tea-flow-implementation-spec.md)
+新 Task 使用文件协议 4。旧 Task 保留历史批次，新建审查批次时升级。[正式规格](tea-flow-implementation-spec.md)的 SHA-256 为 `01663b60e387beb8df8041c300971e7e9949a8054e0273e175e270a35258f0a4`。
 
 ## 交付范围
 
@@ -9,8 +9,8 @@ Tea Flow 1.0.2 使用共享文件协议 1。实施基线的 SHA-256 为 `5339a20
 | M0 | implemented | pyproject.toml、统一命令入口、协议常量、临时项目夹具。 |
 | M1 | implemented | 排他创建、固定 inode 的 flock、事件哈希链与提交点、幂等收据、投影及恢复。 |
 | M2 | implemented | 会话身份、职责和执行代际、风险确认、停止屏障、Interaction、消息及只读监控。 |
-| M3 | implemented | 五种入口、版本化需求与设计、批准、写入资格、内容快照、变更及稳定检查点补审。 |
-| M4 | implemented | 按角色分批、联合讨论、多方争议、去重、修复审批、轮数限制、复核、交付与重开。 |
+| M3 | implemented | 五种入口、版本化需求与设计、定稿分工、批准、按路径并行实施、统一快照、变更及稳定检查点补审。 |
+| M4 | implemented | 按角色设置独立审查下限、分阶段主持讨论、争议、去重、按原实施分工修复、统一复审、交付与重开。 |
 | M5 | implemented | 13 个通用入口、3 份共享参考、其他 Skill 的适用性登记与使用校验、标准 wheel。 |
 | M6 | implemented | T01–T50 自动化套件及运行记录、L01–L12 剧本、临时样例与只读证据工具。 |
 
@@ -31,7 +31,9 @@ Tea Flow 1.0.2 使用共享文件协议 1。实施基线的 SHA-256 为 `5339a20
 
 ## 自动化结果
 
-**96 passed，164.69 秒，覆盖 T01–T50，含 35 个评审回归用例。** 环境为 Linux x86_64、WSL2、Python 3.14.6、pytest 9.2.0、Git 2.53.0。以下命令以磁盘支持的 ext4 临时目录运行；pytest 夹具为各用例创建临时 HOME 和工作区。[逐项运行输出](automated-results.txt)
+[审查与主持集成测试](../tests/integration/test_review_hosts.py)覆盖独立人数、主持人接管、争议和代修确认。[多人实施集成测试](../tests/integration/test_parallel_implementation.py)覆盖定稿权限、路径冲突、并发开工和提交、分工修复与统一复审、暂停、变更、接管与重开。协议 4 的真实 Agent 验收仅在用户主动明确要求时进行，见[验收指南](local-validation.md)。
+
+**原有自动化记录为 96 passed，164.69 秒，覆盖 T01–T50，含 35 个评审回归用例。** 环境为 Linux x86_64、WSL2、Python 3.14.6、pytest 9.2.0、Git 2.53.0。以下命令以磁盘支持的 ext4 临时目录运行；pytest 夹具为各用例创建临时 HOME 和工作区。[逐项运行输出](automated-results.txt)
 
 ```bash
 tea_disk_tests=$(mktemp -d /var/tmp/tea-flow-tests-XXXXXXXX)

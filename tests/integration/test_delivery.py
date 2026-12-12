@@ -52,7 +52,7 @@ def test_T39(task):
     ids, duplicate = duplicate_report(t, with_history=True)
     with pytest.raises(Error):
         t.answer(finding_ids=[duplicate], defer={ids[1]:"历史问题另行处理"})
-    p = t.claim("fixer")
+    p = t.claim_fixer()
     with pytest.raises(Error):
         t.begin("fixer")
     t.answer(finding_ids=[ids[0]], defer={ids[1]:"接受历史风险"})
@@ -109,6 +109,7 @@ def test_T42(task):
     t.claim("bug-reviewer")
     t.claim("design-auditor")
     exs = [t.review(n) for n in ("bug-reviewer","design-auditor")]
+    exs += t.companions()
     previous = t.s["active_batches"]
     t.answer(t.run("review extra", p, roles=["bug-reviewer"], reason="增加独立复查")["interaction_id"])
     assert len(t.s["active_batches"]) == 3 and t.s["active_batches"][:2] == previous
@@ -117,8 +118,7 @@ def test_T42(task):
     latest = t.s["active_batches"][-1]
     added = t.run("begin", t.people["bug-reviewer"], claim_id=t.claims["bug-reviewer"], batch_id=latest)
     extra = t.run("review submit", t.people["bug-reviewer"], execution_id=added["execution_id"], body="补充验证")
-    for x in exs + [extra]:
-        t.done(x)
+    t.finish_reviews(*exs, extra)
     assert t.s["phase"] == "report" and t.s["fix_rounds_started"] == 0
 
 
@@ -153,7 +153,7 @@ def test_T44(direct):
     with pytest.raises(Error):
         t.begin("bug-reviewer")
     t.run("resume", p, scope="task", user_evidence="恢复同一需求")
-    t.done(t.review("bug-reviewer"))
+    t.finish_reviews(t.review("bug-reviewer"))
     t.report()
     t.answer()
     assert t.s["lifecycle"] == "completed" and t.run("next", p)["kind"] == "waiting"
@@ -175,6 +175,7 @@ def test_T45(task):
     people = t.run("monitor")["participants"]
     assert len({(p["platform"],p["model"],p["account_nickname"]) for p in people}) == 1
     assert len({p["session_id"] for p in people}) == len({p["participant_id"] for p in people}) == 7
+    assert t.people["fixer"] == t.people["implementer"]
     assert t.s["lifecycle"] == "completed"
 
 
@@ -188,8 +189,7 @@ def test_T50(tmp_path):
     t.run("design submit", d, execution_id=t.begin("designer"), body="使用整数库存")
     for n in ("A","B"):
         t.claim("design-reviewer", n)
-    for ex in [t.review("A"), t.review("B")]:
-        t.done(ex)
+    t.finish_reviews(t.review("A"), t.review("B"))
     t.run("design submit", d, execution_id=t.begin("designer"), body="使用整数库存")
     t.answer()
     p = t.claim("implementer")
@@ -203,7 +203,7 @@ def test_T50(tmp_path):
     t.run("finding merge", r, primary=ids[0], duplicate=ids[1], reason="空输入同一根因")
     t.report(ids[:1])
     t.answer(finding_ids=ids[:1])
-    p = t.claim("fixer")
+    p = t.claim_fixer()
     eid = t.begin("fixer")
     (t.root / "stock.py").write_text("def total(xs):\n    return sum(xs)\n")
     import subprocess
@@ -240,7 +240,7 @@ def test_T44_reopen_design_review(task):
     t.answer(t.run("close", d, reason="先结束本轮任务")["interaction_id"])
     t.answer(t.run("reopen", d, goal="review", reason="只复核设计", roles=["design-reviewer"],
                    restore=[t.claims["designer"], t.claims["design-reviewer"]])["interaction_id"])
-    t.done(t.review("design-reviewer"))
+    t.finish_reviews(t.review("design-reviewer"))
     t.run("design submit", d, execution_id=t.begin("designer"), body="同品类数量相加。")
     t.answer()
     t.answer()

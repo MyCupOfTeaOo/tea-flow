@@ -1,5 +1,6 @@
 from copy import deepcopy
 
+from . import implementation
 from .artifacts import capture
 from .claims import execution, interrupt, pending_questions, release, risks
 from .model import ACTIVE, PHASE_ROLE, REVIEWERS, WRITERS, enum, inputs, needed, now, require, sha
@@ -44,7 +45,7 @@ def begin(ctx, data):
     if ex["status"] == "running":
         return ex
     if role in WRITERS:
-        require(approved(ctx) and not s["write_owner_execution_id"], "缺少有效设计批准或旧写入尚未停止", "BLOCKED")
+        require(approved(ctx) and implementation.ready(ctx, claim), "缺少有效设计批准、分工不可用或旧写入尚未停止", "BLOCKED")
         if role == "fixer":
             auth = s["fix_authorization"]
             require(auth and auth["design_version"] == s["design_version"] and auth["report_id"] == s["report_id"],
@@ -55,9 +56,10 @@ def begin(ctx, data):
                 r = ctx.add("rounds", "ROUND", "round_id", number=s["fix_rounds_started"], authorization=deepcopy(auth),
                             status="started")
                 s["round_id"] = r["round_id"]
-            ex.update(finding_ids=list(auth["finding_ids"]), round=s["fix_rounds_started"])
-        ex["base_snapshot_id"] = capture(ctx)
-        s["write_owner_execution_id"] = eid
+            repair = s.get("repair")
+            ids = repair["targets"][str(claim["assignment"])] if repair else auth["finding_ids"]
+            ex.update(finding_ids=list(ids), round=s["fix_rounds_started"])
+        implementation.grant(ctx, claim, ex)
     evidence = data.get("independence_basis")
     independence = enum(data.get("independence", "unknown"),
                         ("unknown", "independent", "self_review"))
@@ -95,12 +97,16 @@ def design_version(ctx, ex, body):
     return path
 
 
-def approval(ctx):
+def approval(ctx, designer=None):
     s = ctx.s
+    action = dict(op="approve_design", input=inputs(ctx.db), path=ctx.db["versions"][str(s["design_version"])]["path"],
+                  scope=ctx.db["task"]["scope"], review_batches=s.get("last_batches", []))
+    if designer and designer.get("implementation_plan"):
+        action.update(implementation_plan=designer["implementation_plan"], designer_execution_id=designer["execution_id"])
+    implementation.reset(ctx, action)
     s["phase"] = "design_approval"
-    return ctx.confirm("design_approval", "请核对设计全文、查漏处置及剩余风险，并明确是否批准此版本和范围。",
-                       dict(op="approve_design", input=inputs(ctx.db), path=ctx.db["versions"][str(s["design_version"])]["path"],
-                            scope=ctx.db["task"]["scope"], review_batches=s.get("last_batches", [])), "phase")
+    return ctx.confirm("design_approval", "请核对设计全文、实施分工、查漏处置及剩余风险，并明确是否批准此版本和范围。",
+                       action, "phase")
 
 
 def return_from_extra(ctx):
@@ -162,6 +168,13 @@ def design_submit(ctx, data):
     if changed and revision:
         needed(data, "reason")
     path = design_version(ctx, ex, body) if changed else ctx.db["versions"][str(s["design_version"])]["path"]
+    editorial = s.pop("editorial_change", None) == s["design_sha256"] and data.get("change_type") == "editorial"
+    skip_review = s["mode"] == "implement" and not revision and s.get("skip_initial_review")
+    final = editorial or skip_review or (revision and not material)
+    if "implementation_plan" in data:
+        require(final and not (s.get("review_return") and not changed),
+                "仅提交审批的最终设计可划分实施分工", "INVALID_TRANSITION")
+        ex["implementation_plan"] = implementation.validate_plan(ctx.db["task"], data["implementation_plan"])
     ex.update(result_artifact=path, dispositions=dispositions, reason=data.get("reason"))
     ctx.finish(ex)
     if revision and s.get("review_return"):
@@ -172,19 +185,16 @@ def design_submit(ctx, data):
         for old in ctx.rows("executions"):
             if old["status"] in ACTIVE and old["input"]["design_version"] != s["design_version"]:
                 interrupt(ctx, old, "stale")
-    editorial_hash = s.pop("editorial_change", None)
-    if editorial_hash == s["design_sha256"] and data.get("change_type") == "editorial":
+    if editorial:
         needed(data, "reason")
-        approval(ctx)
-    elif s["mode"] == "implement" and not revision and s.get("skip_initial_review"):
-        approval(ctx)
-    elif material or not revision:
+    if final:
+        approval(ctx, ex)
+    else:
+        s["implementation"] = None
         start_review(ctx, ["design-reviewer"])
         for item in ctx.rows("extras"):
             if item["status"] == "waiting_checkpoint" and item["roles"] == ["design-reviewer"]:
                 item.update(status="active", batches=list(s["active_batches"]))
-    else:
-        approval(ctx)
     return ex
 
 
@@ -207,7 +217,7 @@ def submit(ctx, data):
         path = requirement_version(ctx, body, ex["execution_id"])
         s["phase"] = "design"
     else:
-        require(role in WRITERS and s["write_owner_execution_id"] == ex["execution_id"] and approved(ctx),
+        require(role in WRITERS and ex["execution_id"] in implementation.owners(s) and approved(ctx),
                 "不是有效写入执行", "INVALID_TRANSITION")
         require(data.get("writes_stopped") is True and isinstance(data.get("paths"), list), "提交需确认写入停止并列出修改路径")
         from .artifacts import relative
@@ -219,6 +229,8 @@ def submit(ctx, data):
         old_rows = {r["path"]: r for r in before}
         new_rows = {r["path"]: r for r in ctx.manifest["manifest"]}
         changed = {p for p in old_rows.keys() | new_rows.keys() if old_rows.get(p) != new_rows.get(p)}
+        if ex.get("assignment"):
+            changed = implementation.check_paths(ctx, ex, data["paths"], changed)
         unexpected = changed - set(data["paths"])
         if unexpected or ex.get("external_changes_pending"):
             paths = set(ex.get("external_changes_pending", [])) | unexpected
@@ -245,11 +257,31 @@ def submit(ctx, data):
             fixes = data.get("fixes", {})
             require(set(fixes) == set(ex["finding_ids"]) and all(isinstance(x, str) and x.strip() for x in fixes.values()),
                     "修复证据必须逐项对应已批准范围")
-            for fid, evidence in fixes.items():
-                ctx.row("findings", fid).update(status="fixed_pending_verification", fix_execution_id=ex["execution_id"],
-                                               fix_evidence=evidence)
-        ex["output_snapshot_id"] = capture(ctx)
-        s["write_owner_execution_id"] = None
+            ex["fixes"] = fixes
+        implementation.release_write(s, ex)
+        if ex.get("assignment"):
+            work = implementation.current(s)
+            work["completed"][str(ex["assignment"])] = ex["execution_id"]
+            if len(work["completed"]) < implementation.size(work):
+                ex["result_artifact"] = path
+                ctx.finish(ex)
+                return ex
+            require(not work["writers"], "仍有分工未停止写入", "BLOCKED")
+            snapshot = capture(ctx)
+            for eid in work["completed"].values():
+                ctx.row("executions", eid)["output_snapshot_id"] = snapshot
+        else:
+            ex["output_snapshot_id"] = capture(ctx)
+        if role == "fixer":
+            # 跨分工主项须收齐所有实施者的修复证据，整轮只创建一份复审快照。
+            repairs = [ctx.row("executions", eid) for eid in work["completed"].values()] if ex.get("assignment") else [ex]
+            for fid in s["fix_authorization"]["finding_ids"]:
+                evidence = {e["execution_id"]: e["fixes"][fid] for e in repairs if fid in e["fixes"]}
+                ctx.row("findings", fid).update(status="fixed_pending_verification", fix_execution_id=next(iter(evidence)),
+                                                fix_execution_ids=list(evidence), fix_evidence="\n".join(evidence.values()))
+            s["repair"] = None
+        elif not ex.get("assignment"):
+            s["implemented_by"] = ctx.actor
         queued = [item for item in ctx.rows("extras") if item["status"] == "waiting_checkpoint"
                   and set(item["roles"]) <= set(REVIEWERS[1:])]
         roles = list(dict.fromkeys(code_roles(ctx) + [role for item in queued for role in item["roles"]]))
@@ -319,7 +351,9 @@ def fix_scope_action(ctx, items):
         else:
             group = "candidates"
         groups[group].append(f["finding_id"])
-    return dict(op="fix_scope", report_id=ctx.s["report_id"], input=inputs(ctx.db), **groups)
+    report = ctx.row("reports", ctx.s["report_id"])
+    return dict(op="fix_scope", report_id=ctx.s["report_id"], input=inputs(ctx.db),
+                fix_assignments=report.get("fix_assignments", {}), owners=implementation.fix_owners(ctx), **groups)
 
 
 def report(ctx, data):
@@ -339,8 +373,9 @@ def report(ctx, data):
     body = needed(data, "body")
     r = ctx.add("reports", "R", "report_id", wave_id=wid, input=inputs(ctx.db), finding_ids=sorted(ids),
                 author=deepcopy(ctx.row("participants", ctx.actor)), execution_id=ex["execution_id"])
+    r["fix_assignments"] = implementation.fix_assignments(ctx, items, data.get("fix_assignments", {}))
     path = f"review/{wid}/reports/{r['report_id']}.md"
-    msg = ctx.log(body + "\n" + report_evidence(ctx, wid, items), "report", ex=ex, path=path)
+    msg = ctx.log(body + "\n" + report_evidence(ctx, wid, items, r["fix_assignments"]), "report", ex=ex, path=path)
     ctx.store.put(f"review/{wid}/report.md", ctx.store.file_bytes(path), "current")
     r.update(path=path, sha256=ctx.db["files"][path]["hash"])
     s["report_id"] = r["report_id"]
@@ -356,12 +391,14 @@ def report(ctx, data):
         s["phase"] = "fix_approval"
         auth = s["fix_authorization"]
         if (auth and not action["design_changes"] and set(todo) <= set(auth["finding_ids"])
+                and all(auth.get("fix_assignments", {}).get(fid) == r["fix_assignments"].get(fid) for fid in todo)
                 and auth["design_version"] == s["design_version"] and s["fix_rounds_started"] < s["max_fix_rounds"]):
             auth["finding_ids"] = todo
             for fid in todo:
                 ctx.row("findings", fid)["status"] = "accepted_for_fix"
             auth["report_id"] = r["report_id"]
             s["phase"] = "fix"
+            implementation.prepare_fix(s)
         else:
             ctx.confirm("fix_scope_approval", "请按主 Finding 指定修复项及明确接受的其余风险，设计缺陷需变更。", action, "phase")
     else:
@@ -377,7 +414,7 @@ def stop(ctx, action, reason, participant=None):
     for ex in ctx.rows("executions"):
         if ex["status"] in ACTIVE and (not participant or ex["participant_id"] == participant):
             affected.append(ex["execution_id"])
-            if ex["status"] in ("running", "waiting_for_user", "waiting_for_dependency") or ex["execution_id"] == s["write_owner_execution_id"]:
+            if ex["status"] in ("running", "waiting_for_user", "waiting_for_dependency") or ex["execution_id"] in implementation.owners(s):
                 ex.update(status="stop_requested", stop_result="stopped")
             elif action not in ("pause", "pause_participant"):
                 interrupt(ctx, ex, "stale")
@@ -465,7 +502,8 @@ def settle_stop(ctx):
         s.update(phase="design" if editorial else "requirements", editorial_change=editorial,
                  pending_change_id=None, active_batches=[], last_batches=[], approved_design_version=None,
                  approved_design_sha256=None, current_wave_id=None, snapshot_id=None, invalidated=None,
-                 report_id=None, round_id=None, entry_confirmed=True, skip_initial_review=False, review_return=None)
+                 report_id=None, round_id=None, entry_confirmed=True, skip_initial_review=False, review_return=None,
+                 implementation=None, implemented_by=None, repair=None)
     elif op == "reassess_review":
         invalidate_review(ctx)
         for bid in s["active_batches"]:
@@ -505,15 +543,14 @@ def stop_ack(ctx, data, manual=False):
     require(manual or data.get("writes_stopped") is True, "需要确认在途命令已经结束")
     ex.update(status=ex.get("stop_result", "stopped"), stop_evidence=needed(data, "reason"), stopped_by=ctx.actor,
               stop_source="explicit_user_response" if manual else "executor", finished_at=now())
-    if ctx.s["write_owner_execution_id"] == ex["execution_id"]:
-        ctx.s["write_owner_execution_id"] = None
+    implementation.release_write(ctx.s, ex)
     stop = ctx.s["stop_action"]
     if stop and stop["op"] in ("pause", "pause_participant"):
         if ex["batch_id"]:
             # 审查暂停保留同一执行的成员资格、问题及定向澄清依赖。
             ex.update(status="paused", finished_at=None)
         else:
-            # 独占角色恢复时会重新取得执行资格，未答问题须在新执行开始前阻塞认领。
+            # 非审查角色恢复时会重新取得执行资格，未答问题须在新执行开始前阻塞认领。
             for question in pending_questions(ctx, ex["claim_id"], {ex["execution_id"]}):
                 question["successor_claim_id"] = ex["claim_id"]
     if ctx.s["pending_change_id"]:
@@ -528,7 +565,8 @@ def extra(ctx, roles):
     design = roles == ["design-reviewer"]
     require(design or "design-reviewer" not in roles, "设计查漏和代码审查需分开申请")
     item = ctx.add("extras", "EXTRA", "extra_id", roles=roles, resume_phase=s["phase"], status="active")
-    if (s["write_owner_execution_id"] or s["phase"] in ("implementation", "fix") and not design and not s.get("invalidated")
+    if (implementation.owners(s) or s["phase"] in ("implementation", "fix") and implementation.current(s) and not s.get("invalidated")
+            or s["phase"] in ("implementation", "fix") and not design and not s.get("invalidated")
             or not s["design_version"] and design):
         item["status"] = "waiting_checkpoint"
         return item
@@ -603,6 +641,8 @@ def open_extra(ctx, item):
             s["review_return"] = {key: deepcopy(s.get(key)) for key in keys}
             item["suspended_phase"] = s["phase"]
         else:
+            if design:
+                s["implementation"] = None
             for ex in ctx.rows("executions"):
                 if ex["status"] in ACTIVE:
                     interrupt(ctx, ex, "stale")

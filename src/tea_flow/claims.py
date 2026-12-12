@@ -1,4 +1,5 @@
-from .model import ACTIVE, IDENTITY, REVIEWERS, ROLES, WRITERS, enum, inputs, needed, now, require
+from . import implementation
+from .model import ACTIVE, IDENTITY, REVIEW_HOSTS, REVIEWERS, ROLES, WRITERS, enum, inputs, needed, now, require
 
 
 def identity(ctx, data, update=False):
@@ -66,11 +67,17 @@ def enroll(ctx, batch, claim):
     batch["members"].append(ex["execution_id"])
 
 
-def claim_role(ctx, data, participant=None, approved=(), generation=1):
+def claim_role(ctx, data, participant=None, approved=(), generation=1, substitute_for=None):
     ctx.active()
     p = participant or ctx.actor
     role = enum(needed(data, "role"), ROLES)
+    if role == REVIEW_HOSTS.get(ctx.s["phase"]):
+        require(not any(p in ctx.row("batches", bid).get("counted", []) for bid in ctx.s["active_batches"]),
+                "已计入本轮独立审查的人不能接任主持人", "CLAIM_CONFLICT")
     scope = enum(needed(data, "scope"), ("once", "persistent"))
+    number = data.get("assignment")
+    if number is not None:
+        require(role in WRITERS and type(number) is int and number >= 1, "只有实施者和修复者可指定从 1 开始的分工编号")
     target = data.get("target", "current")
     if target not in ("current", "next"):
         import re
@@ -79,17 +86,33 @@ def claim_role(ctx, data, participant=None, approved=(), generation=1):
         require(not existing or existing["role"] == role and existing["state"] == "collecting", "指定批次不接受认领")
     for c in ctx.claims(role=role):
         if c["participant_id"] == p:
-            require(c["scope"] == scope and target in (c["target"], "current"), "已有同职责认领", "CLAIM_CONFLICT")
+            require(c["scope"] == scope and target in (c["target"], "current") and number in (None, c.get("assignment", 1)),
+                    "已有同职责认领，不能重复认领其他分工", "CLAIM_CONFLICT")
             return c
-        require(role in REVIEWERS, f"{role} 已由 {c['participant_id']} 认领", "CLAIM_CONFLICT")
+        require(role in REVIEWERS or role in WRITERS, f"{role} 已由 {c['participant_id']} 认领", "CLAIM_CONFLICT")
+    if role in WRITERS:
+        number = implementation.select(ctx, p, number, role)
     risk = risks(ctx, p, role)
     known = set(ctx.row("participants", p).get("confirmed_risks", []))
-    if set(risk) - known - set(approved):
-        return ctx.confirm("claim_confirmation", "同一会话可能自审，请确认职责组合 " + ", ".join(risk),
-                           dict(op="claim", participant=p, data=data, risks=risk))
-    ctx.row("participants", p)["confirmed_risks"] = sorted(known | set(approved))
+    owner = implementation.fix_owners(ctx).get(str(number)) if role == "fixer" else None
+    if substitute_for:
+        require(substitute_for == owner, "原实施者已变更，请重新确认代修", "INPUT_CHANGED")
+    handoff = generation == 1 and owner and p != owner and not substitute_for
+    if handoff or set(risk) - known - set(approved):
+        question = f"分工 {number} 原实施者为 {owner}，是否交给 {p} 代修？" if handoff else ""
+        if risk:
+            question += "同一会话可能自审，请确认职责组合 " + ", ".join(risk)
+        action = dict(op="claim", participant=p, data=dict(data, assignment=number) if number else data, risks=risk)
+        if handoff:
+            action.update(substitute_for=owner, report_id=ctx.s["report_id"])
+        return ctx.confirm("claim_confirmation", question, action)
+    ctx.row("participants", p)["confirmed_risks"] = sorted(known | (set(approved) & set(risk)))
     claim = ctx.add("claims", "CL", "claim_id", participant_id=p, role=role, scope=scope, target=target,
                     status="active", generation=generation, created_at=now(), risks=risk)
+    if number:
+        claim["assignment"] = number
+    if owner and owner != p:
+        claim["substitute_for"] = owner
     for bid in ctx.s["active_batches"]:
         b = ctx.row("batches", bid)
         if target == "next" and b["role"] == role:
@@ -101,7 +124,7 @@ def claim_role(ctx, data, participant=None, approved=(), generation=1):
 def interrupt(ctx, ex, status):
     if ex["status"] not in ACTIVE:
         return
-    if ex["execution_id"] == ctx.s["write_owner_execution_id"]:
+    if ex["execution_id"] in implementation.owners(ctx.s):
         ex.update(status="stop_requested", stop_result=status)
     else:
         ex.update(status=status, finished_at=now())
@@ -152,7 +175,7 @@ def replace(ctx, action):
     target = c["target"]
     if target in ctx.db["batches"] and ctx.row("batches", target)["state"] != "collecting":
         target = "current"
-    new = claim_role(ctx, dict(role=c["role"], scope=c["scope"], target=target), action["participant"],
+    new = claim_role(ctx, dict(role=c["role"], scope=c["scope"], target=target, assignment=c.get("assignment")), action["participant"],
                      approved=action["risks"], generation=c["generation"] + 1)
     require("claim_id" in new, "职责风险发生变化，请重新登记接管", "CONFIRMATION_REQUIRED")
     for question in questions:

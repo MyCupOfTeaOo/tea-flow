@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="750" viewBox="0 0 1000 750" role="img" aria-labelledby="title desc">
+  <title id="title">完整研发流程中的 Agent 角色与会话复用</title>
+  <desc id="desc">Designer 负责需求设计、主持查漏讨论，在定稿时确定实施人数并分工。至少两名 Design Reviewer 独立查漏。Implementer 按分工实施，获批后优先由原实施会话认领 Fixer。Design Auditor 和 Bug Reviewer 各至少一人，由不同会话独立审查及复审。Reporter 主持两轮讨论并汇总报告。用户批准设计、修复范围和交付。</desc>
+  <style>
+    text {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'WenQuanYi Micro Hei', sans-serif;
+      font-size: 17px;
+      fill: #16232D;
+    }
+    .heading { font-size: 22px; font-weight: 700; }
+    .role { font-size: 17px; font-weight: 700; }
+    .detail { font-size: 16px; fill: #556674; }
+    .phase { fill: #246C5A; font-weight: 700; font-size: 18px; }
+    .grid { fill: none; stroke: #DFE6EB; }
+    .decision { fill: #895414; font-weight: 650; }
+    .track { color: #246C5A; }
+    .review { color: #2D6285; }
+    .track path { fill: none; stroke: currentColor; stroke-width: 2; }
+    .track rect { fill: white; stroke: currentColor; stroke-width: 1.8; }
+    .track text { text-anchor: middle; font-weight: 650; fill: currentColor; }
+    .track .first { fill: currentColor; }
+    .track .first + text { fill: white; }
+    .track .note { text-anchor: start; font-size: 15px; font-weight: 500; }
+    .review .count { font-size: 14px; font-weight: 600; }
+  </style>
+
+  <rect x="1" y="1" width="998" height="748" rx="19" fill="#F6F8F9" stroke="#D6DEE4"/>
+  <text class="heading" x="38" y="45">Agent 角色与会话复用</text>
+  <g transform="translate(484 38)">
+    <rect x="-10" y="-9" width="20" height="18" rx="4" fill="#246C5A"/>
+    <text x="19" y="6">首次参与</text>
+    <rect x="126" y="-9" width="20" height="18" rx="4" fill="white" stroke="#246C5A" stroke-width="2"/>
+    <text x="156" y="6">可复用原会话</text>
+    <rect x="301" y="-9" width="20" height="18" rx="4" fill="#2D6285"/>
+    <text x="331" y="6">独立审查角色</text>
+  </g>
+
+  <rect x="24" y="70" width="952" height="594" rx="12" fill="white"/>
+  <path d="M208 70 H964 Q976 70 976 82 V112 H208Z" fill="#E9F4EE"/>
+  <path d="M24 608 H976 V652 Q976 664 964 664 H36 Q24 664 24 652Z" fill="#FFF4E2"/>
+  <path d="M24 236 H976 V298 H24Z M24 422 H976 V546 H24Z" fill="#F3F8FB"/>
+  <path class="grid" d="M208 112 H976 M24 174 H976 M24 236 H976 M24 298 H976 M24 360 H976
+    M24 422 H976 M24 484 H976 M24 546 H976 M24 608 H976"/>
+  <path class="grid" d="M272 112 V608 M336 112 V608 M400 112 V608 M528 112 V608 M592 112 V608
+    M656 112 V608 M784 112 V608 M848 112 V608 M912 112 V608" stroke-dasharray="3 4"/>
+  <path d="M208 70 V664 M464 70 V664 M720 70 V664" stroke="#C8D5DC" stroke-width="1.5"/>
+  <rect x="24" y="70" width="952" height="594" rx="12" fill="none" stroke="#D6DEE4" stroke-width="1.3"/>
+
+  <text class="role" x="40" y="116">Agent 角色</text>
+  <text class="detail" x="40" y="142">职责与人数</text>
+  <g text-anchor="middle" font-weight="550">
+    <text class="phase" x="336" y="98">01　需求与设计</text>
+    <text class="phase" x="592" y="98">02　实施与审查</text>
+    <text class="phase" x="848" y="98">03　修复与交付</text>
+    <text x="240" y="137">需求<tspan x="240" dy="23">设计</tspan></text>
+    <text x="304" y="137">独立<tspan x="304" dy="23">查漏</tspan></text>
+    <text x="368" y="137">联合<tspan x="368" dy="23">讨论</tspan></text>
+    <text x="432" y="137">定稿<tspan x="432" dy="23">分工</tspan></text>
+    <text x="496" y="137">编码<tspan x="496" dy="23">测试</tspan></text>
+    <text x="560" y="137">并行<tspan x="560" dy="23">审查</tspan></text>
+    <text x="624" y="137">联合<tspan x="624" dy="23">讨论</tspan></text>
+    <text x="688" y="137">汇总<tspan x="688" dy="23">报告</tspan></text>
+    <text x="752" y="137">按需<tspan x="752" dy="23">修复</tspan></text>
+    <text x="816" y="137">独立<tspan x="816" dy="23">复审</tspan></text>
+    <text x="880" y="137">联合<tspan x="880" dy="23">讨论</tspan></text>
+    <text x="944" y="137">更新<tspan x="944" dy="23">报告</tspan></text>
+  </g>
+
+  <g transform="translate(0 205)">
+    <text class="role" x="40" y="-4">Designer</text>
+    <text class="detail" x="40" y="19">需求设计 · 1 人</text>
+    <g class="track">
+      <path d="M240 0 H432" stroke-dasharray="5 4"/>
+      <rect class="first" x="216" y="-17" width="48" height="34" rx="8"/><text x="240" y="6">设计</text>
+      <rect x="344" y="-17" width="48" height="34" rx="8"/><text x="368" y="6">主持</text>
+      <rect x="408" y="-17" width="48" height="34" rx="8"/><text x="432" y="6">分工</text>
+    </g>
+  </g>
+  <g transform="translate(0 267)">
+    <text class="role" x="40" y="-4">Design Reviewer</text>
+    <text class="detail" x="40" y="19">设计查漏 · 至少 2 人</text>
+    <g class="track review">
+      <path d="M304 -9 H368"/>
+      <rect class="first" x="280" y="-24" width="48" height="30" rx="8"/><text x="304" y="-3">查漏</text>
+      <text class="count" x="304" y="24">≥2 人</text>
+      <rect x="344" y="-24" width="48" height="30" rx="8"/><text x="368" y="-3">参与</text>
+    </g>
+  </g>
+  <g transform="translate(0 329)">
+    <text class="role" x="40" y="-4">Implementer</text>
+    <text class="detail" x="40" y="19">实施测试 · 1 人或多人</text>
+    <g class="track">
+      <path d="M496 6 H740 Q752 6 752 18 V39" stroke-dasharray="5 4"/>
+      <path d="M746 33 L752 40 L758 33" stroke-linejoin="round"/>
+      <text class="note" x="536" y="-5">设计者在定稿时确定实施人数</text>
+      <rect class="first" x="472" y="-17" width="48" height="34" rx="8"/><text x="496" y="6">实施</text>
+    </g>
+  </g>
+  <g transform="translate(0 391)">
+    <text class="role" x="40" y="-4">Fixer</text>
+    <text class="detail" x="40" y="19">按需修复 · 每份 1 人</text>
+    <g class="track">
+      <text class="note" x="788" y="5">优先复用原实施会话</text>
+      <rect x="728" y="-17" width="48" height="34" rx="8"/><text x="752" y="6">修复</text>
+    </g>
+  </g>
+  <g transform="translate(0 453)">
+    <text class="role" x="40" y="-4">Design Auditor</text>
+    <text class="detail" x="40" y="19">设计审计 · 至少 1 人</text>
+    <g class="track review">
+      <path d="M560 -9 H880" stroke-dasharray="5 4"/>
+      <rect class="first" x="536" y="-24" width="48" height="30" rx="8"/><text x="560" y="-3">审计</text>
+      <text class="count" x="560" y="24">≥1 人</text>
+      <rect x="600" y="-24" width="48" height="30" rx="8"/><text x="624" y="-3">参与</text>
+      <rect x="792" y="-24" width="48" height="30" rx="8"/><text x="816" y="-3">复审</text>
+      <text class="count" x="816" y="24">≥1 人</text>
+      <rect x="856" y="-24" width="48" height="30" rx="8"/><text x="880" y="-3">参与</text>
+    </g>
+  </g>
+  <g transform="translate(0 515)">
+    <text class="role" x="40" y="-4">Bug Reviewer</text>
+    <text class="detail" x="40" y="19">缺陷审查 · 至少 1 人</text>
+    <g class="track review">
+      <path d="M560 -9 H880" stroke-dasharray="5 4"/>
+      <rect class="first" x="536" y="-24" width="48" height="30" rx="8"/><text x="560" y="-3">查错</text>
+      <text class="count" x="560" y="24">≥1 人</text>
+      <rect x="600" y="-24" width="48" height="30" rx="8"/><text x="624" y="-3">参与</text>
+      <rect x="792" y="-24" width="48" height="30" rx="8"/><text x="816" y="-3">复审</text>
+      <text class="count" x="816" y="24">≥1 人</text>
+      <rect x="856" y="-24" width="48" height="30" rx="8"/><text x="880" y="-3">参与</text>
+    </g>
+  </g>
+  <g transform="translate(0 577)">
+    <text class="role" x="40" y="-4">Reporter</text>
+    <text class="detail" x="40" y="19">主持与汇总 · 1 人</text>
+    <g class="track">
+      <path d="M624 0 H944" stroke-dasharray="5 4"/>
+      <rect class="first" x="600" y="-17" width="48" height="34" rx="8"/><text x="624" y="6">主持</text>
+      <rect x="664" y="-17" width="48" height="34" rx="8"/><text x="688" y="6">汇总</text>
+      <rect x="856" y="-17" width="48" height="34" rx="8"/><text x="880" y="6">主持</text>
+      <rect x="920" y="-17" width="48" height="34" rx="8"/><text x="944" y="6">更新</text>
+    </g>
+  </g>
+
+  <text class="decision" x="40" y="642">用户决定</text>
+  <g text-anchor="middle">
+    <text class="decision" x="336" y="642">批准设计版本与分工</text>
+    <text class="decision" x="592" y="642">按需批准修复范围</text>
+    <text class="decision" x="848" y="642">确认交付</text>
+  </g>
+  <text class="phase" x="40" y="700">审查人数</text>
+  <text x="222" y="700">代码审查和复审均需设计审计、缺陷审查各至少 1 人，两类人员不重复计数，主持人另计。</text>
+  <text class="phase" x="40" y="731">实施与修复</text>
+  <text x="222" y="731">Designer 定稿时划分实施路径。用户批准修复后，对应的 Implementer 另行认领 Fixer。</text>
+</svg>

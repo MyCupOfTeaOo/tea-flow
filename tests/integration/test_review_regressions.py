@@ -23,8 +23,7 @@ def report_with(t, findings):
         t.claim(role)
     a = t.review("design-auditor", findings)
     b = t.review("bug-reviewer")
-    t.done(a)
-    t.done(b)
+    t.finish_reviews(a, b)
     t.report(a["findings"])
     return a["findings"]
 
@@ -42,7 +41,7 @@ def test_T44_resume_running_reviewer(direct, scope):
     t.run("interaction answer", reviewer, interaction_id=question["interaction_id"], source="explicit_user_response",
           user_evidence="空值返回零", answer={"text": "返回零"})
     assert t.begin("bug-reviewer") == eid
-    t.done(t.review("bug-reviewer"))
+    t.finish_reviews(t.review("bug-reviewer"))
     assert t.s["phase"] == "report"
 
 
@@ -62,9 +61,7 @@ def test_T31_invalid_submission_leaves_only_historical_evidence(direct, action):
         t.claims["C"] = next(k for k, v in db(t)["claims"].items() if v["participant_id"] == c)
         replacement = t.review("C")
     other = t.review("B")
-    if action == "force-claim":
-        t.done(replacement)
-    t.done(other)
+    t.finish_reviews(other, *([replacement] if action == "force-claim" else []))
     assert db(t)["findings"][fid]["status"] == "stale"
     assert (t.path / x["result_artifact"]).is_file()
     t.report([])
@@ -116,8 +113,7 @@ def test_T40_rediscovery_requires_current_user_ruling(task, ruling):
     t.fix(ids)
     a = t.review("design-auditor", verifications=[dict(finding_id=fid, outcome="resolved", evidence="原用例通过")])
     b = t.review("bug-reviewer", [finding(title="另一输入仍可触发")])
-    for ex in (a, b):
-        t.done(ex)
+    t.finish_reviews(a, b)
     reporter = t.people["reporter"]
     t.run("finding merge", reporter, primary=fid, duplicate=b["findings"][0], reason="独立复现同一根因")
     with pytest.raises(Error, match="相反证据"):
@@ -136,6 +132,7 @@ def test_T40_rediscovery_requires_current_user_ruling(task, ruling):
 
 def test_T32_discussion_amendments_and_successor(direct):
     t = direct
+    t.claim("reporter")
     a, b = [t.claim("bug-reviewer", n) for n in "AB"]
     x, y = t.review("A"), t.review("B")
     t.done(y)
@@ -167,7 +164,7 @@ def test_T42_extra_needs_design_and_preserves_completed_batches(direct, phase):
     p = t.claim("bug-reviewer")
     if phase != "code_review":
         x = t.review("bug-reviewer")
-        t.done(x)
+        t.finish_reviews(x)
         if phase == "delivery_approval":
             t.report()
     q = t.run("review extra", p, roles=["design-auditor"], reason="核对设计")
@@ -180,7 +177,7 @@ def test_T42_extra_needs_design_and_preserves_completed_batches(direct, phase):
     batch = db(t)["batches"][x["batch_id"]]
     confirm(t, "review extra", p, roles=["bug-reviewer"], reason="额外独立复查")
     assert x["batch_id"] not in t.s["active_batches"]
-    t.done(t.review("bug-reviewer"))
+    t.finish_reviews(t.review("bug-reviewer"))
     assert t.load("executions.json")[x["execution_id"]] == old and db(t)["batches"][x["batch_id"]] == batch
 
 
@@ -272,13 +269,13 @@ def test_T38_design_dedup_and_attribution(task):
     x = t.run("review submit", a, execution_id=eid, body="依据见设计", findings=[finding()])
     y = t.review("B", [finding()])
     assert y["independence"] == "independent"
+    peers = t.companions()
     msg = t.run("message append", a, type="discussion", execution_id=eid, body="两份证据来自相同边界")
-    t.done(x)
-    t.done(y)
+    t.finish_reviews(x, y, *peers)
     batch = db(t)["batches"][x["batch_id"]]
     assert msg["path"] == f"design/reviews/{x['batch_id']}/discussion.md"
     assert msg["message_id"] in batch["discussion_refs"]
-    assert len(batch["discussion_refs"]) == 3
+    assert len(batch["discussion_refs"]) == 5
     designer = t.people["designer"]
     direct = t.run("message append", designer, to=[reporter], role="designer", body="完成需求澄清")
     assert direct["role"] == "designer" and direct["execution_id"] is None
@@ -298,7 +295,7 @@ def test_T30_invalid_design_finding_is_excluded(task):
     t.claim("design-reviewer", "B")
     ex = t.review("A", [finding()])
     t.run("release", a, claim_id=ex["claim_id"], reason="放弃此次初稿")
-    t.done(t.review("B"))
+    t.finish_reviews(t.review("B"))
     t.run("design submit", t.people["designer"], execution_id=t.begin("designer"), body="同品类数量相加。", dispositions={})
     assert db(t)["findings"][ex["findings"][0]]["status"] == "stale" and t.s["phase"] == "design_approval"
 
@@ -465,6 +462,7 @@ def test_T21_unrelated_takeover_preserves_party(direct):
     a, b = [t.claim("bug-reviewer", name) for name in ("A", "B")]
     reporter = t.run("claim", a, role="reporter", scope="persistent")
     x, y = t.review("A", [finding()]), t.review("B")
+    t.companions()
     msgs = [t.run("message append", p, type="discussion", execution_id=e["execution_id"], body="初稿依据")
             for p, e in ((a, x), (b, y))]
     c = t.run("conflict open", a, parties=[a, b], source_ids=x["findings"],
@@ -492,7 +490,7 @@ def defer_design_finding(t):
     t.claim("design-reviewer")
     ex = t.review("design-reviewer", [finding(category="design_gap")])
     fid, = ex["findings"]
-    t.done(ex)
+    t.finish_reviews(ex)
     designer = t.people["designer"]
     confirm(t, "finding update", designer, finding_id=fid, status="deferred_by_user", reason="本期接受设计边界")
     t.run("design submit", designer, execution_id=t.begin("designer"), body="同品类数量相加。",
@@ -594,9 +592,10 @@ def test_T19_design_ruling_requires_new_disposition_and_approval(tmp_path, mode,
     t.claim("design-reviewer")
     ex = t.review("design-reviewer", [finding(category="design_gap")])
     fid, = ex["findings"]
+    peers = t.companions()
     c = dispute_finding(t, ex, designer)
     t.answer(c["interaction_id"], text="驳回", finding_outcomes={fid: "dismissed"})
-    t.done(ex)
+    t.finish_reviews(ex, *peers)
     t.run("design submit", designer, execution_id=t.begin("designer"), body="同品类数量相加。",
           dispositions={fid: dict(status="dismissed", reason="用户驳回")})
     original, = t.s["pending_interactions"]
@@ -620,13 +619,14 @@ def test_T37_source_extra_retires_old_conflict(direct, escalate):
     t = direct
     reviewer = t.claim("bug-reviewer")
     ex = t.review("bug-reviewer", [finding()])
+    t.companions()
     c = dispute_finding(t, ex, t.people["operator"], escalate)
     (t.root / "stock.py").write_text("stock = 0\n")
     confirm(t, "review extra", reviewer, roles=["bug-reviewer"], reason="复核改后的源码")
     assert db(t)["conflicts"][c["conflict_id"]]["status"] == "superseded"
     if escalate:
         assert db(t)["interactions"][c["interaction_id"]]["status"] == "superseded"
-    t.done(t.review("bug-reviewer"))
+    t.finish_reviews(t.review("bug-reviewer"))
     assert t.s["current_wave_id"] != ex["wave_id"] and t.s["phase"] == "report"
     t.report([])
     t.answer()
@@ -641,6 +641,7 @@ def test_T37_source_extra_preserves_pending_verification(task):
     t.fix(ids)
     a = t.review("design-auditor")
     b = t.review("bug-reviewer")
+    t.companions()
     p = a["participant_id"]
     mid = t.run("message append", p, type="disagreement", body="对复核结果有异议")["message_id"]
     c = t.run("conflict open", p, parties=[p, b["participant_id"]], source_ids=ids,
@@ -682,7 +683,7 @@ def test_T44_exclusive_resume_preserves_execution_question(task, role, scope):
             t.answer(finding_ids=ids)
         else:
             t.wave()
-    p = t.claim(role)
+    p = t.claim_fixer() if role == "fixer" else t.claim(role)
     eid = t.begin(role)
     q = t.run("interaction create", p, scope="execution", ids=[eid], question="边界值是多少？")
     confirm(t, "pause", p, scope=scope, reason="暂停")

@@ -11,7 +11,7 @@ def test_T05(direct):
     t = direct
     p = t.claim("bug-reviewer", "Z", "once")
     other = t.run("claim", p, role="reporter", scope="persistent")
-    t.done(t.review("Z"))
+    t.finish_reviews(t.review("Z"))
     records = t.load("claims.json")
     assert records[other["claim_id"]]["status"] == "active"
     assert records[t.claims["Z"]]["status"] == "released"

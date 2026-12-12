@@ -1,6 +1,7 @@
 import json
 from copy import deepcopy
 
+from . import implementation
 from .model import ACTIVE, IDENTITY, PHASE_ROLE, enum, get, ident, inputs, needed, now, require
 
 
@@ -130,6 +131,8 @@ class Context:
 
     def refresh(self):
         s = self.s
+        from .reviews import discussion_state
+        discussion = discussion_state(self)
         pending = [i["interaction_id"] for i in self.rows("interactions") if i["status"] == "waiting_for_user"]
         active = [e for e in self.rows("executions") if e["status"] in ACTIVE]
         for ex in active:
@@ -161,8 +164,14 @@ class Context:
             s["gate"] = "limit_reached"
         elif pending:
             s["gate"] = "awaiting_user"
+        elif discussion and not discussion["participant_id"]:
+            s["gate"] = "awaiting_host"
+        elif discussion and discussion["can_conclude"]:
+            s["gate"] = "awaiting_conclusion"
         elif s["active_batches"]:
             s["gate"] = "awaiting_reviewers"
+        elif s["phase"] in ("implementation", "fix") and implementation.available(self, PHASE_ROLE[s["phase"]]):
+            s["gate"] = "awaiting_claim"
         elif s["phase"] in PHASE_ROLE and not self.claims(role=PHASE_ROLE[s["phase"]]):
             s["gate"] = "awaiting_claim"
         else:

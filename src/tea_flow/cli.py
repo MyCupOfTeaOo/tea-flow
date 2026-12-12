@@ -4,6 +4,7 @@ import json
 import sys
 from pathlib import Path
 
+from . import PROTOCOL
 from .model import Error, require
 from .monitor import markdown
 from .service import execute
@@ -15,7 +16,7 @@ COMMANDS = {
     "status": ("读取一致状态", "", ""), "next": ("查本人就绪执行、消息和停止要求", "", ""),
     "join": ("登记或恢复会话", "", "identity new_session_confirmed identity_sources"),
     "identity update": ("更新登记身份", "", "identity identity_sources"),
-    "claim": ("认领职责", "role scope target", ""), "force-claim": ("请求接管指定认领", "claim_id generation", ""),
+    "claim": ("认领职责，实施与修复分工编号从 1 开始", "role scope target assignment", ""), "force-claim": ("请求接管指定认领", "claim_id generation", ""),
     "release": ("释放本人认领", "claim_id reason", ""), "skip": ("申请跳过指定执行", "execution_id reason", ""),
     "begin": ("开始或恢复一次执行", "claim_id batch_id independence independence_basis", ""),
     "progress": ("追加执行进度", "execution_id", "body"),
@@ -26,20 +27,21 @@ COMMANDS = {
     "interaction answer": ("登记用户明确原话与选项", "interaction_id source user_evidence", "answer"),
     "interaction cancel": ("按用户决定取消问题", "interaction_id source user_evidence", ""),
     "interaction dedupe": ("整理等价问题", "primary duplicate reason", ""),
-    "design submit": ("提交候选设计或完善稿", "execution_id change_type reason", "body dispositions"),
+    "design submit": ("提交候选设计或完善稿，定稿时可按路径划分多人实施", "execution_id change_type reason", "body dispositions implementation_plan"),
     "execution submit": ("提交需求、实施或修复及证据", "execution_id", "body paths writes_stopped tests fixes external_paths external_assessment verified_manifest"),
     "execution fail": ("登记失败原因并保留执行记录", "execution_id reason", "writes_stopped"),
     "review configure": ("申请调整角色或批次期待人数", "role batch_id value", ""),
     "review extra": ("申请添加稳定检查点审查", "reason", "roles"),
     "review submit": ("提交独立报告与结构化发现", "execution_id", "body findings verifications"),
     "review discussion-done": ("记录联合讨论完成", "execution_id", "body"),
+    "review conclude": ("由主持人提交本轮讨论结论", "claim_id batch_id", "body"),
     "conflict open": ("发起有证据的实质争议", "subject", "source_ids parties message_ids"),
     "conflict update": ("登记各方立场、完整回合或请求裁决", "conflict_id action", "message_ids options"),
     "finding add": ("联合讨论中补充发现", "execution_id reason", "title scenario actual expected impact suggestion verification evidence severity category scope uncertainties"),
     "finding amend": ("联合讨论中修订本人发现", "execution_id finding_id reason severity category scope", "evidence"),
     "finding merge": ("保留重复来源并合并证据", "primary duplicate reason", ""),
     "finding update": ("登记撤回、重开或剩余风险", "finding_id status reason", ""),
-    "report submit": ("提交版本化去重报告", "execution_id", "body finding_ids resolutions"),
+    "report submit": ("提交版本化去重报告和修复分工", "execution_id", "body finding_ids resolutions fix_assignments"),
     "snapshot capture": ("在稳定点登记内容清单", "", ""), "snapshot verify": ("只读核对当前源码", "snapshot_id", ""),
     "change request": ("登记变更并展示停止对象", "reason change_type", "scope excludes baseline"), "stop ack": ("确认执行已停止", "execution_id reason", "writes_stopped"),
     "advance": ("按当前前置条件尝试推进", "", ""), "pause": ("申请参与者或 Task 暂停", "scope reason", ""),
@@ -54,7 +56,7 @@ COMMANDS = {
 
 
 def parser():
-    p = argparse.ArgumentParser(prog="tea-flow", description="Tea Flow 本地共享文件协议 v1")
+    p = argparse.ArgumentParser(prog="tea-flow", description=f"Tea Flow 本地共享文件协议 v{PROTOCOL}")
     for flag in ("project", "task", "participant", "operation-id"):
         p.add_argument("--" + flag)
     p.add_argument("--json", action="store_true", help="输出结构化 JSON")
@@ -76,7 +78,7 @@ def parser():
             node.add_argument("--identity-file")
         for field in simple.split():
             node.add_argument("--" + field.replace("_", "-"), type=int if field in (
-                "max_fix_rounds", "max_discussion_rounds", "generation", "value", "after") else str)
+                "max_fix_rounds", "max_discussion_rounds", "generation", "value", "after", "assignment") else str)
     ref = groups[""].add_parser("reference", help="读取随 CLI 安装的通用参考资料")
     ref.add_argument("name", choices=("common", "roles", "protocol"))
     ref.set_defaults(command="reference")

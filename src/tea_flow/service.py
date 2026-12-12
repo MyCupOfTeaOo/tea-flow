@@ -1,9 +1,10 @@
 import json
 import re
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
-from . import monitor
+from . import implementation, monitor
 from .actions import dispatch
 from .artifacts import manifest, project_root
 from .context import Context
@@ -13,7 +14,7 @@ from .store import Store, lock, safe, task_dir
 from .workflow import settle_stop
 
 QUERIES = ("status", "monitor", "next", "message list", "snapshot verify", "operation show")
-CAPTURE = ("stop ack", "finding add", "finding amend", "begin", "review submit", "review discussion-done", "execution submit", "snapshot capture", "snapshot verify",
+CAPTURE = ("stop ack", "finding add", "finding amend", "begin", "review submit", "review discussion-done", "review conclude", "execution submit", "snapshot capture", "snapshot verify",
            "report submit", "interaction answer", "advance", "resume", "next")
 
 
@@ -63,7 +64,7 @@ def drift(ctx):
         return {"kind": "draft", "observed": observed}
     snap = s["snapshot_id"]
     if (snap and ctx.manifest and s["phase"] in ("code_review", "report", "fix_approval", "delivery_approval", "fix")
-            and not s["write_owner_execution_id"] and
+            and not implementation.owners(s) and not (s["phase"] == "fix" and (s.get("repair") or {}).get("base_snapshot_id")) and
             ctx.manifest["manifest_sha256"] != ctx.row("snapshots", snap)["manifest_sha256"]):
         return {"kind": "source", "snapshot_id": snap, "observed": ctx.manifest["manifest_sha256"]}
     return None
@@ -112,6 +113,59 @@ def replay(store, task, op, fingerprint, cmd):
             store.blob(digest)
         store.project()
     return result(task, revision, value, store.warnings)
+
+
+def scan_request(db, cmd, data):
+    s = db["state"]
+    if (s["stop_action"] or {}).get("op") == "reassess_review" or cmd.startswith("snapshot "):
+        return True, None
+    work = implementation.current(s)
+    if work and s["phase"] in ("implementation", "fix") and s["lifecycle"] in ("active", "paused"):
+        if cmd == "execution submit":
+            ex = db["executions"].get(data.get("execution_id"), {})
+            return True, None if implementation.last_part(work) else ex.get("write_paths")
+        # 第一位实施者建立共同基线，其余会话开工或查询时不读取在途改动。
+        return (cmd == "begin" or s["phase"] == "fix") and not work["base_snapshot_id"], None
+    need = (s["phase"] in ("implementation", "code_review", "report", "fix", "fix_approval")
+            or s["phase"] == "delivery_approval" and s["mode"] != "design"
+            or cmd == "interaction answer" and db["interactions"].get(data.get("interaction_id"), {}).get("kind")
+            in ("workflow_choice", "reopen_confirmation"))
+    return need, None
+
+
+@contextmanager
+def transaction(path, cmd, data, op):
+    with lock(path):
+        store = Store(path, repair_tail=cmd == "recover" and data.get("repair_tail") is True)
+        if cmd not in CAPTURE or op in store.ops:
+            yield store, None
+            return
+        need, paths = scan_request(store.db, cmd, data)
+        if not need:
+            yield store, None
+            return
+        before = store.db["state"]
+        meta = store.db["task"]
+    # 清单在锁外扫描。并发提交可能把局部提交变为最后一份，此时补采稳定的全量清单。
+    while True:
+        prepared = manifest(meta, write_paths=paths)
+        with lock(path):
+            store = Store(path)
+            s = store.db["state"]
+            if op not in store.ops:
+                require(all(s.get(k) == before.get(k) for k in ("phase", "phase_revision", "design_version", "write_owner_execution_id")),
+                        "计算清单期间输入发生变化，请重新读取", "INPUT_CHANGED")
+                work = implementation.current(s)
+                if cmd == "begin" and s["phase"] in ("implementation", "fix") and work and work["base_snapshot_id"]:
+                    # 另一位实施者已先取得许可，只使用其写入前捕获的基线。
+                    prepared = None
+                else:
+                    require(s["snapshot_id"] == before["snapshot_id"], "计算清单期间快照已改变", "INPUT_CHANGED")
+                if paths and work and implementation.last_part(work):
+                    paths = None
+                    continue
+            yield store, prepared
+            return
 
 
 def execute(project, task, actor, cmd, data=None, operation_id=None):
@@ -163,24 +217,7 @@ def execute(project, task, actor, cmd, data=None, operation_id=None):
     path = task_dir(root, task)
     if cmd in ("join", "identity update"):
         require_session(root, task, d.get("identity", {}))
-    # 在锁外计算业务文件清单。配置及输入在重新进入同一把锁后复核。
-    prepared = None
-    if cmd in CAPTURE:
-        with lock(path):
-            before = Store(path)
-            if op in before.ops:
-                return replay(before, task, op, fingerprint, cmd)
-            st = before.db["state"]
-            need = ((st["stop_action"] or {}).get("op") == "reassess_review" or cmd.startswith("snapshot ") or st["phase"] in ("implementation", "code_review", "report", "fix",
-                    "fix_approval") or st["phase"] == "delivery_approval" and st["mode"] != "design" or
-                    cmd == "interaction answer" and before.db["interactions"].get(d.get("interaction_id"), {}).get("kind")
-                    in ("workflow_choice", "reopen_confirmation"))
-            token = (st["phase"], st["snapshot_id"], st["write_owner_execution_id"], st["design_version"])
-            meta = before.db["task"]
-        if need:
-            prepared = manifest(meta)
-    with lock(path):
-        store = Store(path, repair_tail=cmd == "recover" and d.get("repair_tail") is True)
+    with transaction(path, cmd, d, op) as (store, prepared):
         ctx = Context(store, actor, prepared)
         s = ctx.s
         require(store.db["task"]["project_root"] == str(root), "项目绝对路径与 Task 不同", "INPUT_CHANGED")
@@ -191,9 +228,6 @@ def execute(project, task, actor, cmd, data=None, operation_id=None):
                          (ctx.row("interactions", d.get("interaction_id")).get("action") or {}).get("op") == "join_unknown")
             if not bootstrap:
                 ctx.row("participants", actor)
-        if cmd in CAPTURE:
-            require(token == (s["phase"], s["snapshot_id"], s["write_owner_execution_id"], s["design_version"]),
-                    "计算清单期间输入发生变化，请重新读取", "INPUT_CHANGED")
         mismatch = drift(ctx)
         if cmd in QUERIES:
             if mismatch:
@@ -219,7 +253,7 @@ def execute(project, task, actor, cmd, data=None, operation_id=None):
         if mismatch:
             s["invalidated"] = mismatch
         if (s.get("invalidated") and cmd in ("finding add", "finding amend", "begin", "execution submit", "design submit", "review submit",
-                "review discussion-done", "report submit", "advance") or mismatch and cmd == "interaction answer"
+                "review discussion-done", "review conclude", "report submit", "advance") or mismatch and cmd == "interaction answer"
                 and (ctx.row("interactions", d["interaction_id"]).get("action") or {}).get("op") in ("deliver", "fix_scope", "approve_design", "approve_fix_design")):
             value = {"error": "INPUT_CHANGED", "message": "工作稿或源码已改变，请保留修改，登记 Change 或重新捕获补审。", "input": s["invalidated"]}
         else:

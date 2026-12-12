@@ -18,10 +18,10 @@
 <text x="500" y="55.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">共同输入</text>
 <text x="500" y="76.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">同一设计版本或源码快照</text>
 <rect x="130" y="115" width="340" height="64" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
-<text x="300" y="143.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">Reviewer A 独立初审</text>
+<text x="300" y="143.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">首位独立审查者</text>
 <text x="300" y="164.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">独立报告 · 不共享初稿</text>
 <rect x="530" y="115" width="340" height="64" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
-<text x="700" y="143.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">Reviewer B 独立初审</text>
+<text x="700" y="143.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">其余审查者（按人数要求加入）</text>
 <text x="700" y="164.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">独立报告 · 不共享初稿</text>
 <rect x="315" y="204" width="370" height="54" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
 <text x="500" y="237" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">有效人数达标且全部提交？</text>
@@ -31,11 +31,11 @@
 <text x="292" y="220" font-size="13" font-weight="500" fill="#556674" text-anchor="middle">否</text>
 <rect x="315" y="278" width="370" height="52" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
 <text x="500" y="300.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">批次封口</text>
-<text x="500" y="321.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">保留每份独立初稿</text>
+<text x="500" y="321.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">查漏 ≥2 人 · 设计审计和缺陷审查各 ≥1 人</text>
 <text x="514" y="274" font-size="13" font-weight="500" fill="#246C5A" text-anchor="start">是</text>
 <rect x="315" y="349" width="370" height="56" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
 <text x="500" y="373.5" font-size="20" font-weight="650" fill="#2D6285" text-anchor="middle">联合讨论 · 补充发现</text>
-<text x="500" y="394.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">允许阅读并比较其他报告</text>
+<text x="500" y="394.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">Designer 主持设计讨论，Reporter 主持代码讨论</text>
 <rect x="315" y="424" width="370" height="54" rx="10" fill="#FFF4E2" stroke="#E9C88F" stroke-width="1.5"/>
 <text x="500" y="457" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">争议是否解决？</text>
 <rect x="715" y="424" width="240" height="54" rx="10" fill="#EAF2F8" stroke="#ABC7DA" stroke-width="1.5"/>
@@ -45,8 +45,8 @@
 <text x="155" y="447.5" font-size="20" font-weight="650" fill="#97601C" text-anchor="middle">交用户裁决</text>
 <text x="155" y="468.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">达上限或要求升级</text>
 <rect x="315" y="508" width="370" height="54" rx="10" fill="#E9F4EE" stroke="#A6CEBA" stroke-width="1.5"/>
-<text x="500" y="531.5" font-size="20" font-weight="650" fill="#246C5A" text-anchor="middle">登记讨论完成</text>
-<text x="500" y="552.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">保留争议及决定</text>
+<text x="500" y="531.5" font-size="20" font-weight="650" fill="#246C5A" text-anchor="middle">各人确认后由主持人提交结论</text>
+<text x="500" y="552.5" font-size="15" font-weight="400" fill="#556674" text-anchor="middle">保留原始意见、争议及用户决定</text>
 <text x="514" y="500" font-size="14" font-weight="500" fill="#246C5A" text-anchor="start">已解决</text>
 <rect x="315" y="582" width="370" height="56" rx="10" fill="#FFFFFF" stroke="#D6DEE4" stroke-width="1.5"/>
 <text x="500" y="606.5" font-size="20" font-weight="650" fill="#16232D" text-anchor="middle">处置查漏 / 汇总去重</text>

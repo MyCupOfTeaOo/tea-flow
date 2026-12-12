@@ -27,7 +27,16 @@ def relative(name):
     return path
 
 
-def manifest(task):
+def covers(paths, name):
+    target = Path(name)
+    return any(target.is_relative_to(path) for path in paths)
+
+
+def excluded(task, name):
+    return any(fnmatch.fnmatchcase(name, x + "*" if x.endswith("/") else x) for x in task["excludes"])
+
+
+def manifest(task, *, write_paths=None):
     root = Path(task["project_root"])
     scope, excludes = task["scope"], task["excludes"]
     for name in (*scope, *excludes):
@@ -50,7 +59,9 @@ def manifest(task):
                 names.add(item)
     rows = []
     for name in sorted(names):
-        if set(Path(name).parts) & {".git", ".tea-flow"} or any(fnmatch.fnmatchcase(name, x + "*" if x.endswith("/") else x) for x in excludes):
+        if write_paths and not covers(write_paths, name):
+            continue
+        if set(Path(name).parts) & {".git", ".tea-flow"} or excluded(task, name):
             continue
         path = root / relative(name)
         require(path.parent.resolve() == path.parent, "源码路径上级出现符号链接", "INPUT_CHANGED")

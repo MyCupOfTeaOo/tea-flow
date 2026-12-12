@@ -1,10 +1,14 @@
-# 命令速查 · 协议 1
+# 命令速查 · 协议 4
 
 使用 `tea-flow [--project PATH] [--task ID] [--participant ID] [--operation-id ID] [--json] 命令 [参数]`。全局参数在命令之前。每个叶命令的 `--help` 给出可用旗标和 JSON 字段。复杂输入写 JSON 文件，以 `--input FILE` 或 `--input -` 传入；Markdown 用 `--file FILE`。正文、原话均作为数据传递。成功结果在 stdout，失败的结构化诊断在 stderr。重试携带原操作 ID；可用 `operation show --id ID` 核实提交。
 
 - 创建用 `open --title 名称 --requirements-file 路径`。参与者用 `join --identity-file 路径`。身份 JSON 可含 platform、agent_name、model、reasoning_effort、account_nickname、session_id、session_title。无可靠 session_id 时在完整 JSON 输入中明确 new_session_confirmed，恢复时使用既有 participant ID。
 - `claim --role ROLE --scope once|persistent`；`--target current|next|B-000003`。创建确认问题后，读取 Interaction 的目标、选项、阻塞范围与引用，获取明确用户回答。接管另用 `force-claim --claim-id ID --generation N`。
+- 最终完善设计的 Designer 在进入审批的 `design submit` 上决定分工。单人省略 `implementation_plan`。多人示例为 `"implementation_plan":[{"name":"接口","paths":["api","tests/api"]},{"name":"页面","paths":["web","tests/web"]}]`。路径是互不重叠的项目相对文件或目录。
+- `monitor` 和 `next` 的 `implementation` 列出多人分工、编号和缺口。用 `claim --role implementer --scope persistent --assignment 2` 认领第 2 份。定稿前的预认领对应第 1 份。开工看 `begin` 返回的 `write_paths`，各自用 `execution submit` 提交本人的 paths、tests、writes_stopped 和正文。全部提交并停止写入后统一审查。
 - `next` 返回就绪 claim/execution ID。以 `begin --claim-id ID` 开始，多个批次时加 `--batch-id ID`，明确独立时提供 `--independence independent --independence-basis 依据`，未知或受影响时可用 unknown 并说明原因。需求用 execution submit，候选设计用 design submit，初审用 review submit，讨论中新增或修订本人发现用 finding add/amend，联合讨论完成用 review discussion-done，汇总用 report submit。携带 execution_id、body 及所需证据字段。
+- 设计查漏至少 2 人，设计审计和 Bug Review 各至少 1 人，两类代码审查人员不重复计数。通过 `next.discussion` 查看主持人，设计查漏由 designer 主持，代码审查和复审由 reporter 主持。封口后各人用 `review discussion-done` 确认。主持人核对 `can_conclude=true`，用 `review conclude --claim-id 主持认领ID --batch-id discussion返回的批次ID --file 结论文件` 结束本轮讨论，随后按 next 继续。
+- 多人实施时，`report submit` 根据主 Finding 及合并来源的 evidence.path 匹配原分工。缺少路径依据时 Reporter 提供例如 `"fix_assignments":{"F-000001":[1,2]}`。用户批准范围后，在对应实施会话用 `claim --role fixer --scope once --assignment 2` 认领原编号，再 begin。单人可省略编号。各自提交 fixes、tests、paths 和 writes_stopped，等待统一复审。
 - `interaction create` 输入 question、kind、scope、ids、options（每个有 id）、可选 recommendation；`interaction answer` 输入 interaction_id、source=explicit_user_response、user_evidence、answer（option_id 或 text）。争议裁决的 answer 对每个关联 Finding 提供 finding_outcomes（upheld、dismissed、resolved、unresolved）。修复批准的 answer 同时有 finding_ids 数组和 defer 对象。未纳入范围的 exposed_existing 默认仅列报。支持多处登记、取消、重复问题归并及竞争回答确认。
 - 定向消息使用 message append，to 为角色名或 participant ID 数组，可显式指定 role，reply_to 为消息 ID 数组。阻塞澄清使用 type=clarification_request、execution_id、blocking=true；收件人以 clarification_response 及原消息 ID 回复。
 - `monitor` 显示角色人数、待答交互、停止对象、已登记状态。日志与状态位于项目根的 `.tea-flow/<task-id>/`，events.jsonl 为权威；不得直接改投影。recover 可重建投影，明确诊断末行撕裂后才使用 repair_tail。LOCK_BUSY 稍后重试，INPUT_CHANGED 或 STALE_EXECUTION 先核对资格和输入，损坏日志停止写入。
