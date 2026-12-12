@@ -1,4 +1,4 @@
-"""短生命周期命令行，所有文本均作为数据处理。"""
+"""Tea Flow 命令行，所有文本均作为数据处理。"""
 import argparse
 import json
 import sys
@@ -82,6 +82,11 @@ def parser():
     ref = groups[""].add_parser("reference", help="读取随 CLI 安装的通用参考资料")
     ref.add_argument("name", choices=("common", "roles", "protocol"))
     ref.set_defaults(command="reference")
+    web = groups[""].add_parser("web", help="启动本机只读项目看板",
+                              description="在 127.0.0.1 启动只读项目看板，按 Ctrl+C 停止。")
+    web.add_argument("--port", type=int, default=3000, help="起始端口，默认 3000，被占用时逐个递增")
+    web.add_argument("--demo", action="store_true", help="在独立的临时项目中演示 Tea Flow 协作，不读取当前项目")
+    web.set_defaults(command="web")
     return p
 
 
@@ -108,6 +113,15 @@ def main(argv=None):
     project, task, participant, operation_id = [args.pop(k) for k in ("project", "task", "participant", "operation_id")]
     as_json = args.pop("json")
     try:
+        if cmd == "web":
+            from .web import serve
+            require(not (task or participant or operation_id), "web 查看整个项目，仅接受 --project 和 --json 全局参数")
+            if args["demo"]:
+                from .demo import demo_project
+                require(project is None, "--demo 使用临时项目，不能同时指定 --project")
+                with demo_project() as root:
+                    return serve(root, args["port"], as_json)
+            return serve(project, args["port"], as_json)
         if cmd == "reference":
             body = reference(args["name"])
             print(json.dumps({"result": body}, ensure_ascii=False) if as_json else body, end="\n" if as_json else "")

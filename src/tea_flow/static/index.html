@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tea Flow · 项目总览</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/flow.css">
+  <script src="/flow.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap bar">
+      <a class="brand" href="#/"><img src="/logo.svg" width="36" height="36" alt="">Tea Flow</a>
+      <nav id="navigation" aria-label="项目导航"></nav>
+      <div class="tools">
+        <span id="sync" role="status">正在读取</span>
+        <button class="icon" id="refresh" title="立即刷新" aria-label="立即刷新"></button>
+        <span class="divider"></span>
+        <button class="icon" id="theme" aria-label="切换深浅色"></button>
+      </div>
+    </div>
+  </header>
+  <div class="wrap" id="alerts" role="alert"></div>
+  <main class="wrap" id="page"><noscript>请启用 JavaScript 查看项目看板。</noscript></main>
+  <footer class="wrap"><span>Tea Flow</span><span>本机只读 · 每 10 秒刷新 · 成员状态以最后登记为准</span></footer>
+</body>
+</html>

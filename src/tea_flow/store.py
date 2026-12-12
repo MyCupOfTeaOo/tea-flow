@@ -66,7 +66,7 @@ def lock(path, create=False, timeout=1.5):
 
 
 class Store:
-    def __init__(self, path, initialize=False, repair_tail=False):
+    def __init__(self, path, initialize=False, repair_tail=False, *, on_replay=None):
         self.path = path
         self.db = {name: {} for name in TABLES}
         self.ops = {}
@@ -77,6 +77,7 @@ class Store:
         self.previous_files = {}
         self.file_seq = {}
         self.seq = 0
+        self.updated_at = None
         self.checksum = None
         journal = safe(path, "events.jsonl")
         require(initialize or journal.exists(), "初始化中断，缺少初始事件", "STORE_CORRUPTED")
@@ -114,10 +115,14 @@ class Store:
                             self.file_seq[name] = event["seq"]
                     self.db[table].update(values)
                 self.seq += 1
+                self.updated_at = event.get("at")
                 self.checksum = checksum
                 self.ops[event["operation_id"]] = (event["request_hash"], event["result"], self.seq)
             except (KeyError, ValueError, TypeError, AttributeError) as exc:
                 raise Error("STORE_CORRUPTED", f"损坏的事件 {self.seq + 1}") from exc
+            # 只读历史视图复用同一份已校验的事件和当时的状态，无需再次读取日志。
+            if on_replay is not None:
+                on_replay(event, self.db)
         require(initialize or self.seq, "缺少完整初始事件", "STORE_CORRUPTED")
         if self.seq:
             self.check_version(self.db["task"])
@@ -250,6 +255,7 @@ class Store:
                 atomic(dest, data)
         event = dict(seq=revision, previous=self.checksum, kind=command, actor=actor, at=now(), operation_id=op,
                      request_hash=fingerprint, changes=changes, result=result)
+        self.updated_at = event["at"]
         event["checksum"] = sha(encoded(event))
         with safe(self.path, "events.jsonl").open("ab") as handle:
             handle.write(encoded(event) + b"\n")

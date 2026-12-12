@@ -70,6 +70,16 @@ def drift(ctx):
     return None
 
 
+def visible_messages(ctx):
+    """未绑定参与者的只读视图只能看到公开消息，初审封口前隔离审查内容。"""
+    collecting = any(ctx.row("batches", bid)["state"] == "collecting" for bid in ctx.s["active_batches"])
+    for m in ctx.rows("messages"):
+        if (m["to"] and ctx.actor not in m["to"] and m["participant_id"] != ctx.actor or
+                collecting and ctx.actor != m["participant_id"] and m["type"] in ("review_result", "report", "disagreement", "discussion")):
+            continue
+        yield m
+
+
 def read(ctx, cmd, d):
     if cmd in ("monitor", "status"):
         return monitor.view(ctx)
@@ -86,16 +96,25 @@ def read(ctx, cmd, d):
         return dict(snapshot_id=sid, matches=snap["manifest_sha256"] == ctx.manifest["manifest_sha256"],
                     actual=ctx.manifest["manifest_sha256"])
     rows = []
-    collecting = any(ctx.row("batches", bid)["state"] == "collecting" for bid in ctx.s["active_batches"])
-    for m in ctx.rows("messages"):
-        if (m["to"] and ctx.actor not in m["to"] and m["participant_id"] != ctx.actor or
-                collecting and ctx.actor != m["participant_id"] and m["type"] in ("review_result", "report", "disagreement", "discussion")):
-            continue
+    for m in visible_messages(ctx):
         if (d.get("type") and m["type"] != d["type"] or d.get("to") and d["to"] not in m["to"]
                 or int(m["message_id"].split("-")[1]) <= d.get("after", 0)):
             continue
         rows.append(dict(m, body=ctx.store.blob(m["body_sha256"]).decode()))
     return rows
+
+
+def check_view(ctx, mismatch):
+    if mismatch:
+        ctx.s["invalidated"] = mismatch
+        ctx.s["gate"] = "invalidated_input"
+    projection = safe(ctx.store.path, "state.json")
+    try:
+        lag = json.loads(projection.read_bytes()).get("revision") != ctx.store.seq
+    except (OSError, ValueError, AttributeError):
+        lag = True
+    if lag:
+        ctx.store.warnings.append("投影滞后，显示权威事件视图")
 
 
 def result(task, revision, value, warnings=()):
@@ -230,16 +249,7 @@ def execute(project, task, actor, cmd, data=None, operation_id=None):
                 ctx.row("participants", actor)
         mismatch = drift(ctx)
         if cmd in QUERIES:
-            if mismatch:
-                s["invalidated"] = mismatch
-                s["gate"] = "invalidated_input"
-            projection = safe(path, "state.json")
-            try:
-                lag = json.loads(projection.read_bytes()).get("revision") != store.seq
-            except (OSError, ValueError, AttributeError):
-                lag = True
-            if lag:
-                store.warnings.append("投影滞后，显示权威事件视图")
+            check_view(ctx, mismatch)
             return result(task, store.seq, read(ctx, cmd, d), store.warnings)
         if s["lifecycle"] in ("completed", "closed"):
             require(cmd in ("recover", "join", "identity update", "reopen", "interaction answer", "interaction cancel",

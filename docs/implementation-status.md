@@ -1,6 +1,6 @@
 # 实施状态与验证证据
 
-新 Task 使用文件协议 4。旧 Task 保留历史批次，新建审查批次时升级。[正式规格](tea-flow-implementation-spec.md)的 SHA-256 为 `01663b60e387beb8df8041c300971e7e9949a8054e0273e175e270a35258f0a4`。
+新 Task 使用文件协议 4。旧 Task 保留历史批次，新建审查批次时升级。[正式规格](tea-flow-implementation-spec.md)的 SHA-256 为 `a86b8380c170188302d30fbff507c45cfb01aa3b0a0e833566e194352914a21c`。
 
 ## 交付范围
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | M0 | implemented | pyproject.toml、统一命令入口、协议常量、临时项目夹具。 |
 | M1 | implemented | 排他创建、固定 inode 的 flock、事件哈希链与提交点、幂等收据、投影及恢复。 |
-| M2 | implemented | 会话身份、职责和执行代际、风险确认、停止屏障、Interaction、消息及只读监控。 |
+| M2 | implemented | 会话身份、职责和执行代际、风险确认、停止屏障、Interaction、消息、只读监控和[本机看板](usage.md#本机只读看板)。 |
 | M3 | implemented | 五种入口、版本化需求与设计、定稿分工、批准、按路径并行实施、统一快照、变更及稳定检查点补审。 |
 | M4 | implemented | 按角色设置独立审查下限、分阶段主持讨论、争议、去重、按原实施分工修复、统一复审、交付与重开。 |
 | M5 | implemented | 13 个通用入口、3 份共享参考、其他 Skill 的适用性登记与使用校验、标准 wheel。 |
@@ -30,6 +30,8 @@
 | D23、D24 | 通用发行资源、用户管理加载、显式及自主 Skill 的阶段归属和冲突拒绝。T46、T47、L11。 |
 
 ## 自动化结果
+
+[本机看板集成测试](../tests/integration/test_web.py)覆盖端口顺延、静态资源、任务读取、异常隔离、私信和独立初审可见性、报告正文与测试证据。
 
 [审查与主持集成测试](../tests/integration/test_review_hosts.py)覆盖独立人数、主持人接管、争议和代修确认。[多人实施集成测试](../tests/integration/test_parallel_implementation.py)覆盖定稿权限、路径冲突、并发开工和提交、分工修复与统一复审、暂停、变更、接管与重开。协议 4 的真实 Agent 验收仅在用户主动明确要求时进行，见[验收指南](local-validation.md)。
 

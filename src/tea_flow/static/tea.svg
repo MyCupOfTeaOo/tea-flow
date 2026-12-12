@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 240" fill="none">
+  <defs>
+    <linearGradient id="far" x2="0" y2="1">
+      <stop stop-color="#8ec5b4"/><stop offset="1" stop-color="#ecf6e8"/>
+    </linearGradient>
+    <linearGradient id="near" x2="0.1" y2="1">
+      <stop stop-color="#52998b"/><stop offset="1" stop-color="#b5d6b9"/>
+    </linearGradient>
+    <linearGradient id="hill" x2=".6" y2=".95">
+      <stop stop-color="#78b18b"/><stop offset=".85" stop-color="#247762"/>
+    </linearGradient>
+    <linearGradient id="field" x2=".35" y2=".85">
+      <stop stop-color="#b3cf80"/><stop offset="1" stop-color="#629e67"/>
+    </linearGradient>
+    <g id="pine" fill="currentColor">
+      <path d="m0 0-4 13 2-1-5 10 3-1-6 9 5-1-6 10 10-3v8h2v-8l9 3-5-10 4 1-5-10 3 2-5-11 2 2Z"/>
+    </g>
+    <g id="trees">
+      <use xlink:href="#pine" transform="translate(0 7) scale(.7)"/>
+      <use xlink:href="#pine" transform="translate(8) scale(.93)"/>
+      <use xlink:href="#pine" transform="translate(17 16) scale(.5)"/>
+      <use xlink:href="#pine" transform="translate(25 6) scale(.8)"/>
+      <use xlink:href="#pine" transform="translate(33 17) scale(.6)"/>
+    </g>
+    <g id="house">
+      <path fill="#fff6d8" d="M0 0h47v19H0z"/><path fill="#d8e2bd" d="M38-5h11v23H38z"/>
+      <path fill="#215f54" d="M-7 1Q0 0 9-11h33q2 6 12 12l-11-3-5-5-5 8h-40Z"/>
+      <path fill="#347563" d="M-6 0Q0 0 8-12h35l-7 9-4 3Z"/>
+      <path stroke="#407261" stroke-width="2" d="M2 2v16M34 1v17m7-14v11m5-11v11M14 5v8M9 5v8"/>
+      <path fill="#31665a" d="M21 6h7v13h-7z"/>
+    </g>
+    <path id="ridge" d="M0 231Q176 192 335 188C495 184 581 96 801 137V241H0Z"/>
+    <clipPath id="rows"><path d="M143 242Q329 155 552 194Q690 223 751 241Z"/></clipPath>
+    <clipPath id="slope"><path d="M434 242Q570 195 662 180T802 173V242Z"/></clipPath>
+    <path id="leaf" fill="currentColor" d="M0 0Q-6-21 21-30 20-11 0 0Z"/>
+  </defs>
+  <circle cx="516" cy="66" r="40" fill="#ffe3a3"/>
+  <circle cx="516" cy="66" r="34" fill="#ffe9b9"/>
+  <path fill="url(#far)" d="M40 193Q120 170 207 153Q252 144 294 129L337 107 355 102 366 96 384 87 394 86 410 74Q424 61 436 74L455 85 477 91 489 100 505 101 534 86 557 61 570 57 588 42 602 44 612 51 620 49 642 60 656 51 673 45 696 29 711 28 730 39 746 49 761 40 783 35 802 17V242H40Z" opacity=".54"/>
+  <path fill="url(#far)" d="M190 187Q305 167 392 134L430 121 467 103 490 106 511 115 532 113 553 103 566 100 610 69 626 72 642 80 654 79 677 95 700 99 742 76 757 74 785 56 800 53V240H190Z"/>
+  <path fill="#fbfff0" opacity=".81" d="M401 133q70-11 128-7l39 4 86-12-88 18-79 5Zm68-37 57-5 43 1-38 6zM563 74l64-15 42 4-45 1Z"/>
+  <path fill="url(#near)" d="M319 182Q410 147 530 151Q591 152 636 122L658 113 703 91 716 94 730 89 763 67 781 65 800 53V234H318Z"/>
+  <path fill="url(#near)" d="M80 210C154 171 236 179 297 139Q321 131 351 143L376 154Q417 168 502 183L585 232H76Z" opacity=".85"/>
+  <g color="#679f85">
+    <use xlink:href="#trees" transform="translate(304 119) scale(.7)"/>
+    <use xlink:href="#trees" transform="translate(341 134) scale(.45)"/>
+    <use xlink:href="#trees" transform="translate(731 84) scale(.86)"/>
+    <use xlink:href="#trees" transform="translate(762 46) scale(1.3)"/>
+  </g>
+  <path stroke="#458174" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" d="M373 48q6-1 10 4 3-7 11-9m-42 16q4-1 7 2 3-5 7-6m38-26q5-1 8 3 4-6 9-6"/>
+  <use xlink:href="#ridge" fill="url(#hill)"/>
+  <g stroke="#a5c88b" stroke-width="2.6" opacity=".95">
+    <path d="M366 188Q448 167 576 148T802 141M366 194Q449 173 576 154T802 148M366 202Q453 179 576 160T802 156M366 210Q458 184 576 167T802 164M366 217Q456 194 580 175T802 174"/>
+  </g>
+  <path d="M456 177Q585 127 669 134T800 138V172Q653 150 493 187Z" fill="#80ad70"/>
+  <g color="#357865">
+    <use xlink:href="#trees" transform="translate(513 128) scale(.78)"/>
+    <use xlink:href="#trees" transform="translate(539 116) scale(1)"/>
+    <use xlink:href="#trees" transform="translate(614 111) scale(.9)"/>
+    <use xlink:href="#trees" transform="translate(632 102) scale(.9)"/>
+    <use xlink:href="#trees" transform="translate(666 121) scale(.6)"/>
+  </g>
+  <use xlink:href="#house" transform="translate(602 134) scale(.8)"/>
+  <use xlink:href="#house" transform="translate(559 133) scale(1.15)"/>
+  <path fill="#4c8a55" d="M520 169q20-22 37-14 10-13 33-4 12-6 25-1 23-16 45-5L637 162Z"/>
+  <path fill="#fff1be" d="M601 153C569 172 471 158 504 197L528 201C477 160 587 172 605 153Z"/>
+  <g clip-path="url(#rows)">
+    <path fill="url(#field)" d="M141 152H800V241H141Z"/>
+    <g stroke="#498b58" stroke-width="6">
+      <path d="M198 246Q316 178 497 180M259 246Q357 177 529 185M326 246Q422 172 573 190M390 246Q491 177 602 196M462 246Q525 190 652 203M530 246Q593 199 711 217"/>
+    </g>
+  </g>
+  <g clip-path="url(#slope)">
+    <path fill="#29735b" d="M420 165H810V245H420Z"/>
+    <g stroke="#82b66b" stroke-width="5">
+      <path d="M479 234Q661 151 808 181M514 242Q690 159 808 192M561 245Q716 168 808 205M617 245Q740 181 808 217M671 248Q776 197 812 229"/>
+    </g>
+  </g>
+  <path fill="#347a5e" d="M15 240Q195 177 361 215Q433 229 473 240Z"/>
+  <g color="#216555">
+    <use xlink:href="#trees" transform="translate(303 178) scale(1.2)"/>
+    <use xlink:href="#trees" transform="translate(267 165) scale(1.35)"/>
+    <use xlink:href="#trees" transform="translate(748 85) scale(2.1)"/>
+    <use xlink:href="#trees" transform="translate(720 126) scale(1.1)"/>
+  </g>
+  <path fill="#195a49" d="M600 240Q688 216 761 166L800 151V242Z"/>
+  <g color="#114f42">
+    <path stroke="currentColor" stroke-width="4" d="M725 243q7-41 67-93m-131 94q32-43 28-65m48 52q20-20 54-30"/>
+    <use xlink:href="#leaf" transform="translate(744 205) scale(-1.38 1.8)"/>
+    <use xlink:href="#leaf" transform="translate(767 176) rotate(-43) scale(1.35)"/>
+    <use xlink:href="#leaf" transform="translate(772 172) rotate(17) scale(1.7)"/>
+    <use xlink:href="#leaf" transform="translate(762 185) rotate(64) scale(1.7)"/>
+    <use xlink:href="#leaf" transform="translate(732 225) rotate(36) scale(1.3)"/>
+    <use xlink:href="#leaf" transform="translate(762 212) rotate(58) scale(1.45)"/>
+    <use xlink:href="#leaf" transform="translate(678 220) scale(-1.35 1.18)"/>
+    <use xlink:href="#leaf" transform="translate(687 202) rotate(-44) scale(1.25)"/>
+    <use xlink:href="#leaf" transform="translate(678 222) rotate(14) scale(1.22)"/>
+    <use xlink:href="#leaf" transform="translate(661 240) rotate(-84) scale(1.2)"/>
+  </g>
+</svg>
