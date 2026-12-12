@@ -136,3 +136,54 @@ a.flow-record:hover { background: var(--hover); }
   .flow-open { font-size: 12px; }
   .steps li { min-width: 77px; }
 }
+
+/* 局部拓扑使用固定的节点比例，控制条保持在画布外缘。 */
+.graph-surface {
+  display: grid; grid-template-rows: 54px minmax(0,1fr) 62px; height: 100%;
+  background: radial-gradient(circle at 1px 1px,var(--dot) 1px,transparent 1.1px) center/19px 19px var(--canvas);
+}
+.canvas-bar, .range, .range span, .canvas-link, .canvas-zoom, .canvas-bar button, .key-list, .key-list span,
+.node-icon, .node-foot, .node-foot span { display: flex; align-items: center; }
+.canvas-bar { padding: 0 var(--inset); justify-content: space-between; gap: 12px; }
+.range, .canvas-zoom { gap: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); box-shadow: var(--shadow); }
+.range span, .canvas-link { gap: 6px; font-size: 12px; padding: 0 5px; }
+.range svg, .canvas-link { color: var(--muted); }
+.canvas-link:hover { color: var(--ink); }
+.canvas-bar button { height: 29px; min-width: 28px; justify-content: center; border-radius: 5px; color: var(--text); }
+.canvas-bar button:hover:not(:disabled) { background: var(--soft); color: var(--ink); }
+.canvas-bar button:disabled { opacity: .3; cursor: default; }
+.canvas-zoom [data-scale=reset] { font: 12px var(--mono); width: 45px; }
+.canvas-zoom [data-scale=fit], .canvas-zoom [data-scale=now] { width: 34px; border-left: 1px solid var(--line); border-radius: 0; }
+.key-list { font-size: 11.5px; color: var(--muted); gap: 16px; }
+.key-list span { gap: 6px; }
+.key-list i { width: 7px; height: 7px; background: var(--tone); border-radius: 50%; }
+.canvas-scroll { overflow: auto; display: flex; outline-offset: -2px; }
+.topology { margin: auto; }
+.topology foreignObject { overflow: visible; }
+.topology .port { stroke: var(--tone); fill: var(--node); stroke-width: 1.7px; pointer-events: none; }
+.topology .traversed, .topology .planned { fill: none; stroke-width: 1.65; stroke: var(--green); opacity: .74; }
+.topology .planned { stroke: var(--muted); stroke-dasharray: 4 4; opacity: .65; }
+.graph-card {
+  display: grid; grid-template-columns: 32px minmax(0,1fr); gap: 0 10px; grid-template-rows: 62px 1fr;
+  align-items: center; width: 100%; height: 100%; text-align: left; padding: 0 13px;
+  background: var(--node); border: 1px solid var(--strong); border-radius: 9px; box-shadow: 0 2px 5px #0000000b;
+}
+.node-icon { width: 32px; height: 32px; border-radius: 7px; justify-content: center; background: var(--tint); color: var(--tone); flex: none; }
+.node-name { min-width: 0; font-size: 12px; color: var(--muted); }
+.node-name > * { display: block; }
+.node-name strong { font-size: 14px; margin-bottom: 1px; font-weight: 600; }
+.node-foot { grid-column: 1/-1; height: 100%; border-top: 1px solid var(--line); justify-content: space-between; font-size: 12px; }
+.node-foot code { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node-foot span { color: var(--tone); gap: 5px; white-space: nowrap; }
+.graph-card:hover { border-color: var(--tone); }
+.graph-card[aria-pressed=true] { border-color: var(--select); box-shadow: 0 0 0 1px var(--select),0 0 0 4px var(--light); }
+@media (max-width: 1060px) {
+  .key-list { gap: 10px; font-size: 11px; }
+}
+@media (max-width: 740px), (max-height: 834px) {
+  .graph-surface { grid-template-rows: 45px minmax(0,1fr) 46px; }
+}
+@media (max-width: 620px) {
+  .key-list { display: none; }
+  .canvas-bar:last-child { justify-content: center; }
+}

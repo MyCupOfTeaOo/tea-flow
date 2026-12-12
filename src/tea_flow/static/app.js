@@ -30,9 +30,82 @@ const icons = {
   warn: "M12 3 2 21h20ZM12 10v4m0 3v.3",
   pause: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM10 9v6m4-6v6",
 };
+/* Lucide Icons
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+MIT License
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+const symbols = {
+  "workflow": '<rect width="8" height="8" x="3" y="3" rx="2" /><path d="M7 11v4a2 2 0 0 0 2 2h4" /><rect width="8" height="8" x="13" y="13" rx="2" />',
+  "chart-no-axes-gantt": '<path d="M6 5h12" /><path d="M4 12h10" /><path d="M12 19h8" />',
+  "bot": '<path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" />',
+  "terminal": '<path d="M12 19h8" /><path d="m4 17 6-6-6-6" />',
+  "scan": '<path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />',
+  "arrow-up-right": '<path d="M7 7h10v10" /><path d="M7 17 17 7" />',
+  "panel-right": '<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M15 3v18" />',
+  "chevron-down": '<path d="m6 9 6 6 6-6" />',
+  "chevron-left": '<path d="m15 18-6-6 6-6" />',
+  "chevrons-up-down": '<path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" />',
+  "x": '<path d="M18 6 6 18" /><path d="m6 6 12 12" />',
+  "copy": '<rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />',
+  "plus": '<path d="M5 12h14" /><path d="M12 5v14" />',
+  "minus": '<path d="M5 12h14" />',
+  "focus": '<circle cx="12" cy="12" r="3" /><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />',
+  "radio": '<path d="M16.247 7.761a6 6 0 0 1 0 8.478" /><path d="M19.075 4.933a10 10 0 0 1 0 14.134" /><path d="M4.925 19.067a10 10 0 0 1 0-14.134" /><path d="M7.753 16.239a6 6 0 0 1 0-8.478" /><circle cx="12" cy="12" r="2" />',
+  "git-branch": '<path d="M15 6a9 9 0 0 0-9 9V3" /><circle cx="18" cy="6" r="3" /><circle cx="6" cy="18" r="3" />',
+  "circle-check": '<circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" />',
+  "circle-dashed": '<path d="M10.1 2.182a10 10 0 0 1 3.8 0" /><path d="M13.9 21.818a10 10 0 0 1-3.8 0" /><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7" /><path d="M2.182 13.9a10 10 0 0 1 0-3.8" /><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69" /><path d="M21.818 10.1a10 10 0 0 1 0 3.8" /><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69" /><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7" />',
+  "circle-pause": '<circle cx="12" cy="12" r="10" /><line x1="10" x2="10" y1="15" y2="9" /><line x1="14" x2="14" y1="15" y2="9" />',
+  "loader-circle": '<path d="M21 12a9 9 0 1 1-6.219-8.56" />',
+  "lock-keyhole": '<circle cx="12" cy="16" r="1" /><rect x="3" y="10" width="18" height="12" rx="2" /><path d="M7 10V7a5 5 0 0 1 10 0v3" />',
+  "file-code": '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 12.5 8 15l2 2.5" /><path d="m14 12.5 2 2.5-2 2.5" />',
+  "file-text": '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" />',
+  "clipboard-check": '<rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="m9 14 2 2 4-4" />',
+  "messages-square": '<path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1" />',
+  "shield-check": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" />',
+  "clock-3": '<circle cx="12" cy="12" r="10" /><path d="M12 6v6h4" />',
+  "play": '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />',
+  "chevron-up": '<path d="m18 15-6-6-6 6" />',
+};
 function icon(name, size = 18) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${symbols[name] || `<path d="${icons[name]}"/>`}</svg>`;
 }
 
 // 模板中的协议文本统一转义，报告只解释有限的 Markdown 排版，不加载外部资源。
@@ -218,7 +291,7 @@ function overview(data) {
     <section class="panel tasks">
       ${head("项目任务 " + count(data.tasks.length), search("搜索任务或 ID"))}
       <div class="filters">${filters.filter(([key]) => key === "all" || key !== "closed" || data.tasks.some(t => t.lifecycle === key))
-        .map(([key,title]) => `<a href="#/${key === "all" ? "" : key}" class="${key===filter ? "selected" : ""}">${title}</a>`).join("")}</div>
+        .map(([key,title]) => `<a href="#/${key === "all" ? "overview" : key}" class="${key===filter ? "selected" : ""}">${title}</a>`).join("")}</div>
       <div id="results">${taskList(data.tasks)}</div>
     </section>
     <aside class="panel">${head("近期动态",icon("pulse",20))}${recent(events)}</aside>
@@ -356,7 +429,7 @@ function detail(t, tab, selected) {
     case "docs": content = reader(t, docs, current, selected); break;
     default: content = progress(t, pending, reports);
   }
-  return `<a class="breadcrumb" href="#/">${icon("back",16)}返回项目总览</a>
+  return `<a class="breadcrumb" href="${taskLink(t,"graph")}">${icon("back",16)}返回指挥中心</a>
     <div class="detail-title">
       <div><div class="title-line"><h1>${esc(t.title)}</h1>${status(t)}</div>
         <div class="meta"><code>${esc(t.task_id)}</code> · ${label(t.mode)} · 更新于 ${shortDate(t.updated_at)}</div></div>
@@ -531,20 +604,222 @@ function reader(t, items, tab, selected) {
     </article></div>`;
 }
 
+// 三种视图只改变同一份任务快照的展示方式。选中项保存协议编号，不保留上次轮询的对象。
+const workViews=[["graph","workflow","Graph"],["timeline","chart-no-axes-gantt","Timeline"],["agents","bot","Agent"]];
+const inCenter=()=>route[0]==="task" && workViews.some(([key])=>key===route[2]);
+let center={},project;
+const narrowScreen=matchMedia("(max-width: 970px)");
+narrowScreen.addEventListener("change",()=>{
+  center.inspect=null;
+  if(inCenter() && data?.task_id===route[1])render();
+});
+const clockText=value=>new Date(value).toLocaleTimeString("zh-CN",{hour12:false,hour:"2-digit",minute:"2-digit",second:"2-digit",fractionalSecondDigits:3});
+
+function chooseTask(tasks) {
+  return tasks.find(t=>t.task_id===center.task) ||
+    tasks.find(t=>t.lifecycle==="active" && t.people.some(p=>p.executions.some(e=>e.status==="running"))) ||
+    tasks.find(t=>t.lifecycle==="active") || tasks[0];
+}
+
+const streamTypes={
+  open:["folder","创建任务"], claim:["users","认领职责"],begin:["play","开始执行"],
+  question:["message","用户确认","attention"], answer:["circle-check","用户答复","success"],
+  progress:["pulse","进度更新","active"],notification:["radio","通知","reserved"],
+  implementation_result:["circle-check","提交实施","success"],fix_result:["circle-check","提交修复","success"],
+  review_result:["review","独立审查","reserved"],report:["file","汇总报告","reserved"],
+  submit:["file","提交文档","success"],failed:["warn","执行失败","error"],discussion:["messages-square","讨论意见"],
+};
+function consoleEntries(t) {
+  const logs=center.dock==="logs";
+  const term=center.term.trim().toLowerCase();
+  const rows=logs?executions([t]).sort((a,b)=>(b.e.started_at||"").localeCompare(a.e.started_at||"")):t.activity;
+  const results=[];
+  for (const item of rows) {
+    const {e,p}=item;
+    const person=logs?e.agent || p:t.people.find(p=>p.participant_id===item.participant_id);
+    const [tone,symbol,title]=logs?nodeStyle({state:e.status}):[];
+    const [glyph,text,color]=logs?[symbol,title,tone]:streamTypes[item.type] || ["message",label(item.type),""];
+    const timestamp=logs?e.started_at:item.timestamp;
+    const question=item.interaction_id && t.interactions.find(q=>q.interaction_id===item.interaction_id);
+    const id=logs?e.execution_id:item.execution_id;
+    const message=logs?[e.execution_id,label(e.phase),label(e.role),e.failure || e.skip_reason || e.batch_id].filter(Boolean).join(" · "):
+      item.body || question?.question || (item.type==="claim"?label(item.role):item.type==="open"?t.title:labels[item.phase] || item.phase || "");
+    const author=item.agent_name || (person?name(person):"系统");
+    if(![author,text,message,id,p?.session_id || person?.session_id].join(" ").toLowerCase().includes(term))continue;
+    const href=logs?taskLink(t,"executions",id):eventLink(t,item);
+    const action=id?`data-execution="${esc(id)}"`:person && !question?`data-person="${esc(person.participant_id)}"`:"";
+    results.push(`<a class="console-row" href="${href}" ${action} title="${esc(message)}">
+      <code title="${timestamp?date(timestamp):""}">${timestamp?clockText(timestamp):"尚未开始"}</code>
+      <span class="event-kind ${color}">${icon(glyph,14)}${text}</span><span class="cut">${esc(author)}</span>
+      <span class="cut">${esc(message)}</span>${icon("right",13)}</a>`);
+  }
+  return results.join("") || empty(center.term?"没有匹配的记录":logs?"暂无执行记录":"暂无协作动态");
+}
+function consoleDock(t) {
+  return `<div class="dock-head">
+    <button data-dock="events" aria-pressed="${center.dock==="events"}">${icon("radio",16)}实时事件流 ${count(t.activity.length)}</button>
+    <button data-dock="logs" aria-pressed="${center.dock==="logs"}">${icon("terminal",16)}执行日志 ${count(executions([t]).length)}</button>
+    <label class="search">${icon("search",14)}<input type="search" id="stream-filter" placeholder="筛选记录" aria-label="筛选记录" value="${esc(center.term)}"></label>
+    <button class="icon" data-toggle="dock" title="${center.folded?"展开":"收起"}日志" aria-label="${center.folded?"展开":"收起"}日志">
+      ${icon(center.folded?"chevron-up":"chevron-down",16)}</button>
+    </div><div class="console-body">${consoleEntries(t)}</div>`;
+}
+
+function taskMenu(t,view) {
+  return `<details class="task-menu"><summary title="切换任务 · ${esc(t.task_id)}">
+    ${icon("full",19)}<h1 class="cut">${esc(t.title)}</h1>${icon("chevrons-up-down",15)}</summary>
+    <div class="switcher">
+      <label class="search">${icon("search",15)}<input type="search" id="task-filter" placeholder="搜索任务或 ID" aria-label="搜索任务或 ID"></label>
+      <div class="choices">${project.tasks.map(task=>`<a href="${taskLink(task,view)}" data-task="${esc(task.task_id)}"
+        aria-current="${task.task_id===t.task_id}"><span class="cut">${esc(task.title)}</span>${status(task)}</a>`).join("")}</div>
+      <a href="#/overview">${icon("grid",14)}项目总览${icon("right",14)}</a>
+    </div></details>`;
+}
+
+function currentNode(items) {
+  const current=items.filter(item=>item.v.current);
+  return current.find(item=>item.state==="running") || current.find(item=>blockedStatus[item.state]) || current[0];
+}
+function workspace(t,view) {
+  if (center.task!==t.task_id)center={task:t.task_id,dock:"events",term:"",peopleQuery:"",inspect:null};
+  const columns=workspaceColumns(t);
+  const items=columns.flat();
+  const selected=items.find(item=>item.key===center.key) || currentNode(items);
+  const person=t.people.find(p=>p.participant_id===center.person) || selected.person || t.people[0];
+  const context=view==="agents" && person && person!==selected.person ?
+    {person,agent:person,v:currentNode(items).v,symbol:"bot",state:person.status} : selected;
+  const show=center.inspect ?? !narrowScreen.matches;
+  return `<div class="workspace ${show?"inspect-open":""} ${center.folded?"folded":""}">
+    <div class="workspace-bar">
+      <div class="task-switch">${taskMenu(t,view)}${status(t)}</div>
+      <nav class="view-switch" aria-label="工作台视图">
+        ${workViews.map(([key,symbol,text])=>`<a href="${taskLink(t,key)}" ${view===key?'aria-current="page"':""}>${icon(symbol,16)}${text}</a>`).join("")}
+      </nav>
+      <div class="workspace-actions"><a href="${taskLink(t)}">任务详情 ${icon("arrow-up-right",15)}</a>
+        <button class="icon" data-toggle="inspector" aria-pressed="${show}" aria-label="切换检查器" title="切换检查器">${icon("panel-right",17)}</button></div>
+    </div>
+    <div class="stage-area">${view==="graph"?workspaceGraph(t,columns,selected):view==="timeline"?
+      workspaceTimeline(t,context):workspaceAgents(t,context)}</div>
+    <aside class="context-panel" aria-label="上下文检查器">${contextPanel(t,context,view)}</aside>
+    <section class="console" aria-label="事件与执行日志">${consoleDock(t)}</section>
+    <div class="status-bar">
+      <span>${icon("folder",14)}${esc(project.project)}</span>
+      <span>${icon("bot",14)}${t.people.length} 个 Agent</span>
+      <span>${icon("git-branch",13)}${phase(t)}${reason(t)}</span>
+      <span>${icon("lock-keyhole",13)}${offline?"离线演示 · 模拟数据":"本机只读 · 每 10 秒刷新"}</span>
+    </div>
+  </div>`;
+}
+
+function filterPeople() {
+  const rows=page.querySelectorAll(".person-row[data-person]");
+  for(const row of rows)row.hidden=!row.dataset.identity.toLowerCase().includes(center.peopleQuery.trim().toLowerCase());
+  $("#no-people").hidden=Array.from(rows).some(row=>!row.hidden);
+}
+function mountWorkspace(t,view) {
+  if (view==="graph")fitGraph();
+  if (view==="agents")filterPeople();
+  const active=$('.work-list [aria-pressed="true"]');
+  if(active)active.scrollIntoView({block:"nearest",inline:"nearest"});
+  const work=$(".workspace");
+  work.oninput=event=>{
+    const {id,value}=event.target;
+    if(id==="stream-filter"){
+      center.term=value;
+      $(".console-body").innerHTML=consoleEntries(t);
+    }
+    if(id==="people-filter"){center.peopleQuery=value; filterPeople();}
+    if(id==="task-filter")for(const row of work.querySelectorAll("[data-task]"))
+      row.hidden=!(row.textContent+" "+row.dataset.task).toLowerCase().includes(value.trim().toLowerCase());
+  };
+  work.onclick=event=>{
+    const control=event.target.closest("button,a");
+    if(!control || event.ctrlKey || event.metaKey || event.shiftKey)return;
+    const {node,execution,person,toggle,scale,dock,shift}=control.dataset;
+    if(control.hasAttribute("data-task"))$(".task-menu").open=false;
+    if(narrowScreen.matches && control.closest(".view-switch"))center.inspect=false;
+    if(control.dataset.copy) {
+      navigator.clipboard.writeText(control.dataset.copy).then(()=>{
+        control.innerHTML=icon("check",14);
+        setTimeout(()=>control.innerHTML=icon("copy",13),1300);
+      }).catch(()=>control.title="复制失败，请手动选择文本");
+      return;
+    }
+    if(scale && scale!=="now"){
+      const svg=$(".topology");
+      const ratio=svg.width.baseVal.value/svg.viewBox.baseVal.width;
+      center.scale=scale==="fit"?Math.min(svg.parentElement.clientWidth/svg.viewBox.baseVal.width,svg.parentElement.clientHeight/svg.viewBox.baseVal.height)
+        :scale==="reset"?1:Math.max(.25,Math.min(2.2,ratio+(scale==="in" ? .15 : -.15)));
+      fitGraph();
+      return;
+    }
+    if(toggle==="inspector")center.inspect=!work.classList.contains("inspect-open");
+    else if(toggle==="dock")center.folded=!center.folded;
+    else if(dock){center.dock=dock;center.folded=false;}
+    else if(scale==="now"){center.start=center.scale=center.person=center.key=center.execution=null;}
+    else if(node || person || execution || shift){
+      center.execution=execution || (node && center.execution);
+      const columns=workspaceColumns(t),items=columns.flat();
+      let item;
+      if(shift) {
+        center.start+=Number(shift);
+        item=columns[center.start+(shift==="1"?3:0)][0];
+      } else if(person){
+        const matches=items.filter(i=>i.person?.participant_id===person);
+        item=matches.findLast(i=>i.row) || matches[0];
+      } else item=items.find(i=>node?i.key===node:i.row?.e.execution_id===execution);
+      if(!item && !person)return;
+      event.preventDefault();
+      center.person=person || item.person?.participant_id;
+      center.key=item?.key;
+      if(!shift)center.inspect=true;
+      if((person && view!=="agents") || (execution && view==="agents")) {
+        if(person)center.peopleQuery="";
+        location.hash=taskLink(t,person?"agents":item.row.e.started_at?"timeline":"graph");
+        return;
+      }
+    } else return;
+    const savedScroll=[".console-body",".work-list",".canvas-scroll"].map(sel=>[sel,$(sel)?.scrollTop,$(sel)?.scrollLeft]);
+    const focusKey=event.detail===0 && [...control.attributes].find(attr=>attr.name.startsWith("data-"));
+    render();
+    for(const [sel,top,left] of savedScroll) {
+      if(top===undefined || sel===".console-body" && dock || sel===".canvas-scroll" && !node)continue;
+      $(sel).scrollTo(left,top);
+    }
+    if(focusKey)page.querySelector(`[${focusKey.name}="${CSS.escape(focusKey.value)}"]`)?.focus({preventScroll:true});
+  };
+}
+document.addEventListener("click",event=>{
+  if(!event.target.closest(".task-menu") && $(".task-menu"))$(".task-menu").open=false;
+});
+document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape" || !inCenter())return;
+  if($(".task-menu")?.open)$(".task-menu").open=false;
+  else if($(".inspect-open"))$(".ins-head button").click();
+});
+
 let data, route, source, controller;
-const links = [["","grid","项目总览"],["executions","pulse","执行情况"],["pending","inbox","待确认"],["reports","file","报告中心"]];
+const links = [["","workflow","指挥中心"],["overview","grid","项目总览"],["executions","pulse","执行情况"],["pending","inbox","待确认"],["reports","file","报告中心"]];
 function render() {
   const [section, , tab, selected] = route;
-  const current = links.find(([key])=>key===(section==="task" && tab==="executions" ? tab : section)) || links[0];
+  const target=section==="task" ? (tab==="executions" ? tab : "") : section;
+  const current=links.find(([key])=>key===target) || links[1];
+  document.body.classList.toggle("command",inCenter());
   $("#navigation").innerHTML = links.map(([key,symbol,text]) =>
-    `<a href="#/${key}" ${current[0]===key ? 'aria-current="page"' : ""}>${icon(symbol,17)}${text}</a>`).join("");
+    `<a href="${!key && section==="task" && data?taskLink(data,"graph"):"#/"+key}" ${current[0]===key ? 'aria-current="page"' : ""}>${icon(symbol,17)}${text}</a>`).join("");
   if (!data) return;
   document.title = (section === "task" ? data.title : current[2]) + " · Tea Flow";
+  window.onresize=null;
+  if(inCenter()){
+    page.innerHTML=workspace(data,tab);
+    mountWorkspace(data,tab);
+    window.onresize=()=>fitGraph();
+    return;
+  }
   page.innerHTML = section === "task" ? detail(data, tab, selected)
     : section === "executions" ? projectExecutions(data)
-    : current[0] ? library(data,section === "pending") : overview(data);
+    : ["reports","pending"].includes(section) ? library(data,section === "pending") : overview(data);
   if (section === "task" && tab === "flow") mountFlow(data,selected);
-  else window.onresize=null;
   // 窄屏上只移动各自的横向滚动区域，避免当前步骤和报告选项出现在屏幕外。
   for (const selector of [".steps .current", ".tabs .selected", ".files .chosen"]) {
     const item = $(selector);
@@ -563,27 +838,61 @@ async function load(navigate = false) {
   if (controller) controller.abort();
   controller = new AbortController();
   const {signal} = controller;
-  const [section, id] = route;
-  const url = section === "task" ? "/api/tasks/" + encodeURIComponent(id) : "/api/tasks";
-  if (source !== url) {
-    data = null;
-    source = url;
-    page.innerHTML = empty("正在读取任务…");
+  async function read(url) {
+    const response=await fetch(url,{signal});
+    const result=await response.json();
+    if (!response.ok) throw new Error(result.message);
+    return result;
+  }
+  const taskURL=()=>"/api/tasks/"+encodeURIComponent(route[1]);
+  function beginRead(url) {
+    if(source===url)return;
+    source=url;
+    data=null;
+    page.innerHTML=empty("正在读取任务…");
     render();
   }
   $("#refresh").classList.add("busy");
   try {
-    const response = await fetch(url, {signal});
-    const next = await response.json();
-    if (!response.ok) throw new Error(next.message);
-    const warnings = next.warnings || next.errors.map(e => e.task_id + " · " + e.message);
+    // 切换任务先清空旧快照。菜单已有项目索引时直接读新任务，轮询时再更新索引。
+    if(route[0]==="task")beginRead(taskURL());
+    let index=inCenter() && navigate ? project : null;
+    if(!route[0] || (inCenter() && !index)) {
+      index=await read("/api/tasks");
+      if(signal.aborted)return;
+      if(!route[0]){
+        const task=chooseTask(index.tasks);
+        if(task) {
+          route=["task",task.task_id,"graph"];
+          history.replaceState(null,"",taskLink(task,"graph"));
+        } else route=["overview"];
+      }
+    }
+    const url=route[0]==="task"?taskURL():"/api/tasks";
+    beginRead(url);
+    const next=url==="/api/tasks" && index ? index : await read(url);
+    if(signal.aborted)return;
+    const warnings=[...(next.warnings || []),...(index?.errors || next.errors || []).map(e=>e.task_id+" · "+e.message)];
     feedback(warnings);
+    const changed=index && (!project || project.project!==index.project ||
+      index.tasks.length!==project.tasks.length || index.tasks.some((task,i)=>
+        task.revision!==project.tasks[i].revision || task.task_id!==project.tasks[i].task_id));
+    if(index)project=index;
     // 数据不变时保留输入焦点、滚动位置、展开的成员信息和原文选择。
-    if (navigate || JSON.stringify(next) !== JSON.stringify(data)) {
-      const typing = document.activeElement === $("#search");
+    if (navigate || changed || JSON.stringify(next) !== JSON.stringify(data)) {
+      const typing = document.activeElement.matches('input[type="search"]') && document.activeElement.id;
+      const opened=$(".task-menu")?.open;
+      const term=$("#task-filter")?.value;
+      const positions=navigate?[]:[".console-body",".work-list",".ins-content"].map(key=>[key,$(key)?.scrollTop]);
       data = next;
       render();
-      if (typing) $("#search")?.focus();
+      if(opened && $(".task-menu")){
+        $(".task-menu").open=true;
+        $("#task-filter").value=term;
+        $("#task-filter").dispatchEvent(new Event("input",{bubbles:true}));
+      }
+      for(const [key,top] of positions)if(top && $(key))$(key).scrollTop=top;
+      if(typing)document.getElementById(typing)?.focus();
     } else {
       document.querySelectorAll("time").forEach(el => el.textContent = relative(el.dateTime));
     }
@@ -592,18 +901,24 @@ async function load(navigate = false) {
       else window.scrollTo(0,0);
     }
   } catch (error) {
-    if (error.name === "AbortError") return;
+    if (signal.aborted || error.name === "AbortError") return;
     const message = error instanceof TypeError ? "无法连接本机服务，请确认 tea-flow web 仍在运行。" : error.message;
     feedback([message + (data ? " 当前显示上次读取的数据。" : "")], true);
-    if (!data) page.innerHTML = `<a class="breadcrumb" href="#/">${icon("back")}返回项目总览</a>`;
+    if (!data) page.innerHTML = `<a class="breadcrumb" href="#/overview">${icon("back")}返回项目总览</a>`;
   } finally {
     if (!signal.aborted) $("#refresh").classList.remove("busy");
   }
 }
 function navigate() {
+  const previous=route;
   route = location.hash.slice(2).split("/");
   query = "";
   filter = ["active","completed","paused","closed"].includes(route[0]) ? route[0] : "all";
+  // 在同一任务的三个视图间立即切换，下一次轮询再更新快照。
+  if(inCenter() && data?.task_id===route[1] && previous?.[0]==="task" && workViews.some(([key])=>key===previous[2])) {
+    render();
+    return;
+  }
   load(true);
 }
 function updateResults() {
@@ -631,10 +946,17 @@ page.addEventListener("click",event => {
     event.target.setAttribute("aria-pressed",raw);
   }
 });
-$("#theme").onclick = () => theme(!document.documentElement.classList.contains("dark"));
+$("#theme").onclick = () => {
+  const dark=!document.documentElement.classList.contains("dark");
+  theme(dark);
+  try {localStorage.setItem("tea-flow-theme",dark?"dark":"light");} catch {}
+};
 $("#refresh").innerHTML = icon("refresh",19);
 $("#refresh").onclick = () => load();
 window.addEventListener("hashchange",navigate);
-setInterval(() => {if (!document.hidden && !$("#refresh").classList.contains("busy")) load();}, 10000);
-theme(matchMedia("(prefers-color-scheme: dark)").matches);
+const offline=document.body.hasAttribute("data-offline");
+if(!offline)setInterval(() => {if (!document.hidden && !$("#refresh").classList.contains("busy")) load();}, 10000);
+let savedTheme;
+try {savedTheme=localStorage.getItem("tea-flow-theme");} catch {}
+theme(savedTheme!=="light");
 navigate();

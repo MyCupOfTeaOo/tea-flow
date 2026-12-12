@@ -606,3 +606,295 @@ function mountFlow(t,key) {
   paint(Boolean(key) || chart.clientWidth<800,true);
   window.onresize=()=>{if(chart.isConnected)resize();};
 }
+
+// 指挥中心复用完整流程图的阶段、分工和认领口径。按次展开重试，保留启动时的身份。
+function workspaceColumns(t) {
+  const visits=visitData(t);
+  const phases=flowStages(t);
+  const columns=[];
+  function add(v,host=false) {
+    const cards=flowCards(t,v,host);
+    const items=cards.map((card,index)=>{
+      // 从日志或时间线选择早期重试时，在原分工的位置检查那一次执行。
+      for(let prior=card.previous;prior;prior=prior.previous) {
+        if(center.execution && prior.record===center.execution)card=prior;
+      }
+      const row=v.rows.find(({e})=>e.execution_id===card.record);
+      const part=v.phase==="implementation" && t.implementation?.assignments.find(a=>
+        row ? a.execution_id===row.e.execution_id : a.assignment===index+1);
+      const title=part?.name ? esc(part.name) : card.title;
+      const symbol=host ? "messages-square" : card.decision ? "clipboard-check" :
+        ({requirements:"file-text", design:"design", design_revision:"design", implementation:"implement",
+          fix:"implement", report:"file", done:"circle-check"})[v.phase] ||
+          (row?.e.role==="bug-reviewer" || card.title===label("bug-reviewer") ? "bug-review" : "shield-check");
+      const person=t.people.find(p=>p.participant_id===card.person?.participant_id);
+      const key=[v.seq || v.phase,host?"host":card.record || "stage",index].join("-");
+      return {...card,key,title,symbol,person,agent:card.person,row,v,part,host};
+    });
+    columns.push(items);
+  }
+  for (const v of visits) {
+    add(v);
+    if (hasDiscussion(v) || (v.current && reviewPhase(v.phase))) add(v,true);
+  }
+  // 只预览相邻的后续阶段。修复和退回等条件分支由完整流程图呈现。
+  if (!["closed","completed"].includes(t.lifecycle) && t.phase!=="done") {
+    const current=visits.at(-1).phase;
+    let next=phases.slice(phases.indexOf(current)+1);
+    if (["fix","fix_approval"].includes(current)) {
+      next=current==="fix_approval"?["fix"]:[];
+      next.push("code_review","report","delivery_approval");
+    } else next=next.filter(k=>!["fix_approval","fix"].includes(k));
+    for (const key of [...next,"done"]) {
+      const v=placeholder(key);
+      add(v);
+      if (reviewPhase(key)) add(v,true);
+    }
+  }
+  return columns;
+}
+
+function nodeStyle(item) {
+  const state=item.state;
+  if (state==="completed") return ["success","circle-check","已完成"];
+  if (state==="running") return ["active","loader-circle","执行中"];
+  if (state==="claimed") return ["reserved","clock-3",item.v?.seq?"已认领":"提前认领"];
+  if (state==="submitted") return ["success","circle-check","已提交"];
+  if (state==="unclaimed" && !item.v?.seq) return ["idle","circle-dashed","待认领"];
+  if (blockedStatus[state] || ["paused","unclaimed","awaiting_host"].includes(state))
+    return ["attention","circle-pause",state==="awaiting_host"?"待主持":label(state)];
+  if (["failed","cancelled","stale","skipped","stopped"].includes(state)) return ["error","warn",label(state)];
+  return ["idle","circle-dashed",label(state)];
+}
+
+function graphButton(item,chosen) {
+  const [tone,mark,status]=nodeStyle(item);
+  const {person,agent,part,v}=item;
+  const sameName=person && esc(name(agent))===item.title;
+  const id=item.row?.e.execution_id || (item.decision ? v.questions.at(-1)?.interaction_id : null);
+  const caption=person ? esc(sameName ? [agent.platform,agent.model].filter(Boolean).join(" · ") : name(agent))
+    : item.decision ? "用户审批" : esc(item.subtitle);
+  return `<button class="graph-card ${tone}" aria-pressed="${chosen}" data-node="${esc(item.key)}"
+    title="${item.title} · ${caption} · ${status}${person?" · "+esc(person.session_id || "未登记"):""}">
+    <span class="node-icon">${icon(item.symbol,18)}</span>
+    <span class="node-name"><strong class="cut">${item.title}</strong>
+      <span class="cut">${caption}${part && person?" · 分工 "+part.assignment:""}</span></span>
+    <span class="node-foot"><span>${icon(mark,14)}${status}</span><code>${esc(id || (sameName ? person.participant_id : agent?.platform) || "")}</code></span>
+  </button>`;
+}
+
+function workspaceGraph(t,columns,selected) {
+  // 保留选中列两侧的上下文，箭头翻页时尽量不移动已经可见的分支。
+  const index=columns.findIndex(col=>col.includes(selected));
+  const start=center.start ?? -1;
+  const offset=start<0 || index<start || index>=start+4 ? index-1 : start;
+  center.start=Math.max(0,Math.min(offset,columns.length-4));
+  const visible=columns.slice(center.start,center.start+4);
+  const w=198,h=98,dx=278;
+  const dy=innerHeight<835?122:138;
+  const width=w+(visible.length-1)*dx+48;
+  const height=(Math.max(...visible.map(col=>col.length))-1)*dy+h+20;
+  let edges="",nodes="";
+  const y=(col,i)=>height/2+(i-(col.length-1)/2)*dy;
+  visible.forEach((col,i)=>{
+    const x=24+i*dx;
+    const next=visible[i+1];
+    col.forEach((item,j)=>{
+      const cy=y(col,j);
+      nodes+=`<foreignObject x="${x}" y="${cy-h/2}" width="${w}" height="${h}">
+        ${graphButton(item,item===selected)}</foreignObject>`;
+      for (const side of [0,w]) {
+        if (side===0 && !i || side===w && !next) continue;
+        nodes+=`<circle class="port ${nodeStyle(item)[0]}" cx="${x+side}" cy="${cy}" r="3.6"/>`;
+      }
+    });
+    if(!next)return;
+    const a=x+w,b=x+dx,mid=(a+b)/2;
+    const pending=!next[0].v.seq || (next[0].host && !hasDiscussion(next[0].v));
+    const curve=(x1,y1,x2,y2)=>{
+      const half=(x1+x2)/2;
+      return `<path d="M${x1} ${y1} C${half} ${y1} ${half} ${y2} ${x2} ${y2}"/>`;
+    };
+    edges+=`<g class="${pending?"planned":"traversed"}">`;
+    if(col.length===1 || next.length===1) {
+      col.forEach((_,j)=>next.forEach((_,k)=>edges+=curve(a,y(col,j),b,y(next,k))));
+    } else {
+      // 多对多先汇合再分岔，不把独立审查者和单份实施分工直接绑定。
+      col.forEach((_,j)=>edges+=curve(a,y(col,j),mid,height/2));
+      next.forEach((_,j)=>edges+=curve(mid,height/2,b,y(next,j)));
+    }
+    edges+="</g>";
+  });
+  return `<div class="graph-surface">
+    <div class="canvas-bar">
+      <div class="range">
+        <button data-shift="-1" aria-label="前一列" ${center.start===0?"disabled":""}>${icon("chevron-left",15)}</button>
+        <span>${icon("git-branch",15)}${label(selected.v.phase)}</span>
+        <button data-shift="1" aria-label="后一列" ${center.start+4>=columns.length?"disabled":""}>${icon("right",15)}</button>
+      </div>
+      <a class="canvas-link" href="${taskLink(t,"flow",selected.v.phase)}">完整流程图 ${icon("arrow-up-right",15)}</a>
+    </div>
+    <div class="canvas-scroll" tabindex="0" aria-label="局部流程图，可滚动查看">
+      <svg class="topology" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="group" aria-label="工作流拓扑">
+        ${edges}${nodes}
+      </svg>
+    </div>
+    <div class="canvas-bar">
+      <div class="canvas-zoom">
+        <button data-scale="out" aria-label="缩小">${icon("minus",15)}</button>
+        <button data-scale="reset" title="原始大小">100%</button>
+        <button data-scale="in" aria-label="放大">${icon("plus",15)}</button>
+        <button data-scale="fit" title="适应画布" aria-label="适应画布">${icon("scan",16)}</button>
+        <button data-scale="now" title="定位当前阶段" aria-label="定位当前阶段">${icon("focus",16)}</button>
+      </div>
+      <div class="key-list">${[["success","已完成"],["active","执行中"],["attention","等待处理"],["reserved","已认领"],["idle","待开始"]]
+        .map(([tone,text])=>`<span class="${tone}"><i></i>${text}</span>`).join("")}</div>
+    </div>
+  </div>`;
+}
+
+function fitGraph() {
+  const svg=$(".topology");
+  if (!svg) return;
+  const chart=svg.parentElement;
+  const {width,height}=svg.viewBox.baseVal;
+  const fit=Math.min((chart.clientWidth-4)/width,(chart.clientHeight-4)/height);
+  const ratio=center.scale ?? Math.max(.80,Math.min(1.17,fit));
+  svg.setAttribute("width",width*ratio);
+  svg.setAttribute("height",height*ratio);
+  $('[data-scale="reset"]').textContent=Math.round(ratio*100)+"%";
+  const target=chart.querySelector('[aria-pressed="true"]');
+  if(target) {
+    const r=target.getBoundingClientRect(), b=chart.getBoundingClientRect();
+    chart.scrollLeft+=r.left-b.left+(r.width-chart.clientWidth)/2;
+    chart.scrollTop+=r.top-b.top+(r.height-chart.clientHeight)/2;
+  }
+}
+
+function duration(ms) {
+  if (ms<1000) return Math.round(ms)+" ms";
+  if (ms<60000) return (ms/1000).toFixed(1)+" s";
+  if (ms<3600000) return Math.floor(ms/60000)+" 分 "+Math.floor(ms%60000/1000)+" 秒";
+  return Math.floor(ms/3600000)+" 时 "+Math.floor(ms%3600000/60000)+" 分";
+}
+
+function workspaceTimeline(t,selected) {
+  // 截至快照最后一次更新，区间包含等待时间。预留执行不能当作已开工。
+  const begin=Date.parse(t.created_at), end=Date.parse(t.updated_at);
+  const span=Math.max(1,end-begin);
+  const rows=executions([t]).filter(({e})=>e.started_at).sort((a,b)=>a.e.started_at.localeCompare(b.e.started_at));
+  if(!rows.length)return empty("尚无已启动的执行");
+  const intervals=rows.map(({e})=>[Date.parse(e.started_at),Date.parse(e.finished_at || t.updated_at)]);
+  const changes=intervals.filter(([a,b])=>b>a).flatMap(([a,b])=>[[a,1],[b,-1]]).sort((a,b)=>a[0]-b[0] || a[1]-b[1]);
+  let concurrent=0,peak=0;
+  for(const [,change] of changes)peak=Math.max(peak,concurrent+=change);
+  return `<div class="work-list">
+    <div class="list-tools"><h2>执行时间线</h2><span>峰值并行 ${peak} 项</span>
+      <span>截至 ${clockText(t.updated_at)} · 含等待时间</span></div>
+    <div class="gantt">
+      <div class="time-row time-scale"><span>阶段 / Agent</span><div class="tick-labels">
+        ${[0,1,2,3,4].map(i=>`<code>${duration(span*i/4)}</code>`).join("")}</div><span>跨度</span></div>
+      ${rows.map(({p,e},i)=>{
+        const [a,b]=intervals[i];
+        const [tone,,state]=nodeStyle({state:e.status});
+        const description=label(e.phase)+(e.assignment?" · "+e.assignment:"");
+        return `<button class="time-row" data-execution="${esc(e.execution_id)}" aria-pressed="${selected.row?.e===e}"
+          title="${esc(e.execution_id)} · ${clockText(e.started_at)} — ${e.finished_at?clockText(e.finished_at):"未结束"} · ${state}">
+          <span class="cut">${description}<small>${esc(name(e.agent || p))} · ${state}</small></span>
+          <svg class="time-track ${tone}" width="100%" height="24" viewBox="0 0 1000 24" preserveAspectRatio="none">
+            <rect x="${(a-begin)*1000/span}" y="4" width="${Math.max(4,(b-a)*1000/span)}" height="16" rx="4"/>
+          </svg><code>${duration(b-a)}</code></button>`;
+      }).join("")}
+    </div>
+  </div>`;
+}
+
+function workspaceAgents(t,selected) {
+  const group=p=>p.status==="working"?0:blockedStatus[p.status]?1:p.status==="waiting"?2:3;
+  const people=[...t.people].sort((a,b)=>group(a)-group(b));
+  const roles=p=>[...new Set(p.claims.map(c=>label(c.role)))].join("、");
+  return `<div class="work-list">
+    <div class="list-tools"><h2>协作成员 ${count(people.length)}</h2>
+      <label class="search">${icon("search",15)}<input type="search" id="people-filter" aria-label="筛选成员" placeholder="搜索成员、职责或会话" value="${esc(center.peopleQuery)}"></label></div>
+    <div class="people-table">
+      <div class="person-row columns"><span>Agent / 平台</span><span>职责</span><span>模型</span><span>执行次数</span><span>登记状态</span></div>
+      ${people.map(p=>{
+        const identity=[name(p),p.participant_id,p.session_id,p.platform,p.model,...p.claims.map(c=>c.role)].join(" ");
+        return `<button class="person-row" data-person="${esc(p.participant_id)}" aria-pressed="${selected.person===p}"
+          data-identity="${esc(identity)} ${roles(p)}">
+          <span class="assignee">${avatar(p)}<span class="cut">${esc(name(p))}<small>${esc(p.platform || "未登记")}</small></span></span>
+          <span>${roles(p) || "未认领"}</span><code>${esc(p.model || "未登记")}</code><span>${p.executions.length}</span>
+          <span>${pill(label(p.status),["jade","amber","violet",""][group(p)])}</span>
+        </button>`;
+      }).join("")}
+    </div><div id="no-people">${empty(people.length?"没有匹配的成员":"当前任务暂无成员")}</div>
+  </div>`;
+}
+
+function propertyList(items) {
+  return `<dl class="fields">${items.filter(([,value])=>value).map(([key,value])=>
+    `<dt>${key}</dt><dd>${value}</dd>`).join("")}</dl>`;
+}
+
+function contextPanel(t,item,view) {
+  const {row,v,person:p,agent}=item;
+  const e=row?.e;
+  const agentView=view==="agents" && p;
+  const [tone,mark,state]=nodeStyle(agentView ? {state:({working:"running",released:"pending",finished:"completed"})[p.status] || p.status} : item);
+  const question=v.questions.find(q=>q.status==="waiting_for_user" &&
+    (q.scope.kind!=="execution" || (e && q.scope.ids.includes(e.execution_id))));
+  const progress=e && t.activity.find(m=>m.execution_id===e.execution_id && m.type==="progress");
+  const result=e && t.activity.find(m=>m.execution_id===e.execution_id && (m.tests || isReport(m)));
+  const paths=e?.write_paths || e?.paths || item.part?.paths;
+  const gap=v.current && item.record==="vacancy" && claimGap(t);
+  const owner=agentView?p:agent || p;
+  const id=agentView?p.participant_id:e?.execution_id || (item.decision?v.questions.at(-1)?.interaction_id:null) || v.wave_id;
+  const idField=value=>`<code>${esc(value)}</code><button class="copy" data-copy="${esc(value)}" title="复制" aria-label="复制 ${esc(value)}">${icon("copy",13)}</button>`;
+  const symbol=agentView?"bot":item.symbol;
+  const title=agentView?esc(name(p)):item.title;
+  const decision=item.decision && v.questions.at(-1);
+  const claim=p?.claims.find(c=>c.claim_id===item.record);
+  const host=item.host && chair(t,v);
+  const section=(heading,content)=>`<section class="ins-section"><h3>${heading}</h3>${content}</section>`;
+  return `<div class="ins-head">${icon("panel-right",16)}${agentView?"Agent 详情":"上下文检查器"}
+      <button class="icon" data-toggle="inspector" aria-label="关闭检查器">${icon("x",16)}</button></div>
+    <div class="ins-content">
+      <div class="ins-section">
+        <div class="inspect-name ${tone}"><span class="node-icon">${icon(symbol,20)}</span><h2>${title}</h2></div>
+        <div class="inspect-id ${tone}"><span class="state-tag">${icon(mark,14)}${agentView?label(p.status):state}</span>
+          ${id?idField(id):""}</div>
+        ${!agentView?propertyList([
+          ["所属阶段",label(v.phase)],["执行角色",e?label(e.role):claim?label(claim.role):item.decision?"用户":""],
+          ["批次",e?.batch_id && esc(e.batch_id)],["开始时间",e?.started_at && clockText(e.started_at)],
+          ["结束时间",e?.finished_at && clockText(e.finished_at)],
+          ["进入次数",String(t.phase_entries[v.phase] || 0)+" 次"],
+        ]):""}
+        ${!v.seq && !agentView?`<p class="meta">尚未进入此阶段，后续路径以实际审批和执行为准。</p>`:""}
+      </div>
+      ${p?section(agentView?"会话信息":"负责 Agent",propertyList([
+        ["成员",!agentView && `<button class="who" data-person="${esc(p.participant_id)}">${avatar(owner)}${esc(name(owner))}${icon("right",13)}</button>`],
+        ["平台",esc(owner.platform || "未登记")],["模型",esc(owner.model || "未登记")],["思考程度",esc(owner.reasoning_effort || "未登记")],
+        ["会话 ID",p.session_id?idField(p.session_id):"未登记"],
+        ["最后登记",agentView && shortDate(p.updated_at)],
+      ])):""}
+      ${agentView?section("认领职责",p.claims.map(c=>`<p class="role-line">${label(c.role)}${c.assignment?" · 分工 "+c.assignment:""}
+          <span>${c.status==="active"?"有效":label(c.status)}</span></p>`).join("") || "未认领")+
+        section("执行记录",p.executions.map(ex=>`<button class="run-link" data-execution="${esc(ex.execution_id)}">
+          ${label(ex.phase)} <code>${esc(ex.execution_id)}</code>${icon("right",14)}</button>`).join("") || "暂无执行"):""}
+      ${!agentView && gap?section("等待认领",gap):""}
+      ${question?section("待确认",`<a class="question-link" href="${eventLink(t,question)}">${esc(question.question)} ${icon("arrow-up-right",14)}</a>`):""}
+      ${decision && !question?section("审批记录",esc(decision.question)+answer(decision)):""}
+      ${e?.dependency_count ? section("等待依赖",`等待 ${e.dependency_count} 条定向澄清回复`):""}
+      ${e?.failure || e?.skip_reason ? section("执行说明",esc(e.failure || e.skip_reason)):""}
+      ${progress?section("最新进度",`<p>${esc(progress.body)}</p><div class="meta">${icon("clock",13)}${clockText(progress.timestamp)}</div>`):""}
+      ${paths?.length?section("涉及路径",paths.map(path=>`<div class="file-path">${icon("file-code",15)}<code>${esc(path)}</code></div>`).join("")):""}
+      ${result?section("交付物",more(taskLink(t,isReport(result)?"reports":"docs",result.message_id),
+        isReport(result)?reportTitle(result):"结果和测试证据")):""}
+      ${item.host && v.reviews.length ? section("独立审查",v.reviews.map(b=>
+        `<p>${label(b.role)} · 有效提交 ${b.independent}/${b.minimum} · ${label(b.state)}</p>`).join("")+
+        (host.msg?more(eventLink(t,host.msg),"查看主持结论"):"")):""}
+      ${t.collecting?'<p class="notice">独立审查收集中，部分内容暂不可见。</p>':""}
+    </div>
+    <a class="ins-action" href="${e?taskLink(t,"executions",e.execution_id):taskLink(t,"flow",v.phase)}">
+      ${e?"查看执行详情":"查看阶段详情"}${icon("arrow-up-right",15)}</a>`;
+}

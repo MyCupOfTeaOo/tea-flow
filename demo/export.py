@@ -37,6 +37,7 @@ def export():
     for name in ("flow", "app"):
         html = html.replace(f'  <script src="/{name}.js" defer></script>\n', "")
         scripts.append((STATIC / f"{name}.js").read_text(encoding="utf8"))
+    html = html.replace("<body>", "<body data-offline>")
     html = html.replace("本机只读 · 每 10 秒刷新 · 成员状态以最后登记为准", "离线演示 · 所有成员、任务和测试结果均为模拟数据")
     html = html.replace('<span id="sync"', '<span class="meta">离线演示</span><span style="display:none" id="sync"')
     html = html.replace('<button class="icon" id="refresh"', '<button style="display:none" id="refresh"')

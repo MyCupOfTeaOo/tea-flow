@@ -39,7 +39,22 @@ def gallery(browser, url):
     ports = "看板端口自动递增"
     parallel = "按会话筛选执行记录"
     early = "流程图展示提前认领"
-    shot("overview", full=True)
+    shot("graph", "graph", parallel, width=1440, height=900)
+    # 同一任务内切换视图，核对并行分工的选择与检查器保持一致。
+    page.locator(".graph-card.attention").first.click()
+    expect(page.locator(".question-link")).to_be_visible()
+    page.locator('.view-switch [href$="/timeline"]').click()
+    expect(page.locator('.time-row[aria-pressed="true"]')).to_contain_text("看板开发")
+    page.locator('.view-switch [href$="/agents"]').click()
+    expect(page.locator('.person-row[aria-pressed="true"]')).to_contain_text("看板开发")
+    page.locator('[data-dock="logs"]').click()
+    page.locator("#stream-filter").fill("demo-parallel-ui")
+    expect(page.locator(".console-row")).to_have_count(1)
+    shot("timeline", "timeline", parallel)
+    shot("agents", "agents", parallel)
+    shot("dark", "overview", full=True)
+    shot("light", "graph", parallel, click="#theme", width=1440, height=900)
+    shot("overview", "overview", full=True)
     shot("executions", "executions", height=1040)
     shot("pending", "pending", height=700)
     shot("reports", "reports", full=True)
@@ -63,8 +78,7 @@ def gallery(browser, url):
     shot("trace", "flow/trace", ports, height=1110)
     shot("retry", "flow/trace", "命令行帮助示例", full=True)
     shot("complete", "flow", "会话恢复指南", height=820, full=True)
-    shot("dark", click="#theme", full=True)
-    shot("mobile", width=390, height=844)
+    shot("mobile", "graph", parallel, width=390, height=844)
     shot("mobile-flow", "flow/implementation", early, width=390, height=844, full=True)
 
 
