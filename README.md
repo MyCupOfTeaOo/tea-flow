@@ -144,7 +144,7 @@ tea-flow list
 
 ## 完整研发工作流
 
-<details>
+<details open>
 <summary>查看从需求到交付的完整流程图</summary>
 
 ![设计查漏、审批、按路径实施、独立审查、修复与复审](docs/assets/full-workflow.svg)
@@ -167,7 +167,7 @@ tea-flow list
 
 完整代码审查和复审各需至少 2 名不同的独立审查者。主持人另计，自审和独立性不明的结果不计入下限。达到人数后，仍需等所有纳入的有效成员提交，再讨论和记录结论。
 
-<details>
+<details open>
 <summary>查看各阶段的角色分工与会话复用图</summary>
 
 ![实心标记表示首次参与，空心标记表示可以复用原会话](docs/assets/agent-participation.svg)
