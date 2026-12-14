@@ -27,6 +27,8 @@
 
 ### 审查人数与主持人
 
+**审查视角属于角色建议。** Designer 可在设计正文中说明建议关注的风险及理由。审查者独立选择重点和兼容的外部 Skill，仍可报告建议之外的问题。视角没有专用字段，不参与认领、计数或批次汇合。人数达标只说明满足人数条件，实际检查范围和局限看审查报告。详见[角色参考](../references/roles.md#按风险选择审查视角)。
+
 - `review_min_completed` 按角色记录下限。设计查漏（`design-reviewer`）至少 2 人，设计审计（`design-auditor`）和缺陷审查（`bug-reviewer`）各至少 1 人。完整代码审查和复审至少需要 2 名不同的独立审查者。单项审查和补审按对应角色计算。
 - 新批次将角色下限写入 `min_completed`。可用 `expected_count` 提高该批次的最低人数，未设置时按角色下限执行。每类推荐 3 人。协议 4 的批次显式记录 `requires_host=true`，即使单项审查仅有 1 人，也须由主持人提交结论。
 - 在 `collecting` 期间允许加入。只有声明 `independent` 并登记依据的有效提交计数。同一 participant 在一轮代码审查中只占一类名额。主持人、自审、未知独立性、取消、跳过、失败和过期执行不增加有效人数。额外意见保留。人数达标后仍须等全部纳入成员提交、依赖解除、主持人到位，整轮才进入 `discussing`。
@@ -36,7 +38,11 @@
 
 对已汇合 wave 的同输入补审只建立新批次，报告汇总该 wave 的全部有效批次。源码变化后，补审使用新快照，重新覆盖原波次所需的职责。旧波次的未决争议和待答裁决一并作废，先前修复项继续按新快照复核。设计查漏与代码审查计数独立。修复轮在取得该轮首次写入资格时计数，复审报告提交后计为完成。额外审查与初审不占修复轮次。
 
-Git 项目按 ls-files 所列 tracked 与 non-ignored untracked 建立排序清单，含删除、文件 mode/内容哈希、符号链接目标。记录 HEAD、基线、scope、excludes 及整体哈希。scope 声明工作范围；Git 清单同时检测范围外变化。排除模式 `build/` 覆盖该目录下的所有层级。清单用于检查同一工作树的稳定输入，不能还原旧源码。不同 Task 和外部编辑器不受写入许可约束。
+### 源码快照
+
+Git 项目按 `git ls-files` 所列 tracked 与 non-ignored untracked 文件建立排序清单，含删除、文件 mode、内容哈希和符号链接目标。`scope` 声明工作范围，Git 清单同时检测范围外变化。排除模式 `build/` 覆盖该目录下的所有层级。
+
+快照记录 `git_head`、基线、范围和排除项。`snapshot verify` 的 `matches` 比较清单摘要 `manifest_sha256`，不单独比较 `git_head`。即使匹配，也只能说明两次采集的清单相同。清单无法冻结工作树、还原旧源码或检测检查间已回退的临时编辑。不同 Task 和外部编辑器不受写入许可约束。
 
 ## 多人实施
 
@@ -111,4 +117,4 @@ category 从 design_gap、design_mismatch、engineering_quality、bug 选择，s
 | CONFIRMATION_REQUIRED、CONFLICTING_ANSWER、BLOCKED | 查看 Interaction 或其他依赖，取得用户原话、等待必要步骤或停止回执。 |
 | INVALID_TRANSITION、INPUT_CHANGED | 读取最新阶段和输入；核实人工修改并重新评估、查漏或补审。 |
 
-协议建立在参与者遵守角色与原生用户输入来源的基础上。Task 锁保护协作事务；真实的人类来源、初审独立性及外部编辑行为需在实际平台观察。
+协议依赖参与者遵守角色边界，如实登记用户输入来源和初审独立性。Task 锁只保护本任务的协作事务。同一原生会话应始终沿用原 Task，跨任务身份登记存在[已知的重复绑定问题](implementation-status.md#跨-task-会话重复绑定)。

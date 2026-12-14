@@ -99,6 +99,23 @@ tf next
 
 `release` 只释放本人的指定认领。用户通过 skip 决定跳过一次执行，保留取消原因。替换负责人使用 `force-claim` 指定旧 claim ID 及 generation，查看原身份、问题及影响后明确答复。旧写入执行仍须停止。collecting 中失效的执行只保留原稿，其发现退出正式处置。已封口的有效初稿经用户批准可保留并结束讨论。审查执行在暂停回执后保留原 ID；恢复时原待答问题和澄清继续生效。用户直接终止外部进程时，由其他参与者申请人工 stop ack，并登记用户核实的证据。
 
+## 外部平台读取协作状态
+
+已有的多 Agent 管理平台可以在同一工作区调用 CLI，用自己的能力启动或恢复会话。先用真实项目绝对路径和 Task ID 查询全局进度，再由已登记的参与者查询本人的下一步。下面两条命令只读，变量沿用上节的设置。
+
+```bash
+tea-flow --project "$project" --task "$task_id" --json monitor
+tea-flow --project "$project" --task "$task_id" --participant "$participant_id" --json next
+```
+
+| 查询 | 关注的返回字段 | 如何使用 |
+| --- | --- | --- |
+| `monitor` | `result.state.phase`、`result.state.gate`、`result.missing_role`、`result.batches` | 查阶段、等待原因和缺少的职责。参与者状态只代表最近登记的情况。 |
+| `monitor` | `result.pending`、`result.stop_requests` | 将待答问题交给用户，通知相关会话实际停止写入。沉默、超时和进程退出都不能代替用户决定或停止回执。 |
+| `next` | `result.kind`、`result.ready_executions`、`result.discussion`、`result.stop_requests` | 恢复后先检查停止请求，再核对就绪工作和主持职责。`waiting` 是正常查询结果，`ready` 本身不授予写入许可。 |
+
+平台按参与者区分可见信息，初审期间不要向其他会话转发独立结论。状态变化后重新查询。写操作响应丢失时，用原 `operation_id` 查询收据，或以相同身份、内容和操作 ID 重试。协议升级前先统一 CLI 版本，详见[文件与 CLI 合同](protocol.md)。
+
 ## 一个完整阶段流转
 
 1. Designer 在 requirements 节点 begin，先调查现状，必要时登记问题。用 `execution submit --execution-id ID --file 需求稿` 提交。下一次 begin 后用 `design submit` 提交完整设计。批准指向具体版本及 SHA-256。
